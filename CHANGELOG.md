@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.0] - 2026-12-11
+
+### Changed
+- Giao dien moi: thanh tren hien trang thai credential, danh sach sheet co tim kiem va menu chuot phai
+  (hien asset, mo sheet, nhan ban, xoa), khoi cau hinh gap duoc.
+- Bang cac tab voi trang thai tung tab: bo qua, thieu thong tin, loi header, chua co script,
+  script cu can sinh lai, chua co asset, da sinh. Nut Script / Asset tren tung dong.
+- Bang du lieu co luoi, ten cot A B C, dong ghi chu in nghieng.
+- Trang Huong dan co o tim kieu, bam mot dong de copy header mau.
+
 ## [1.0.0] - 2026-12-11
 
 ### Added

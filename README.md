@@ -6,6 +6,11 @@ dong 2 la header `kieu_TenField`, tu dong 3 la du lieu.
 Tuong thich dinh dang sheet cua Naba Googlesheet Importer (`n_`, `s_`, `f_`, `li.n_`, `s_Ten:Enum`),
 class sinh ra cung ten va cung field danh sach (`WeaponData.weapons`), asset cung ten `Raw<Tab>.asset`.
 
+## Phu thuoc
+
+Khong phu thuoc package nao. Chi dung Unity va .NET co san (HttpClient, RSA). Odin va Spine la tuy chon:
+co Odin thi danh sach sinh ra co `[TableList]`, co Spine thi dung duoc kieu `skeDat_` / `spine_`.
+
 ## Cai dat
 
 Package Manager > Add package from disk / git URL. Mo `VTC > Sheet Importer`.
