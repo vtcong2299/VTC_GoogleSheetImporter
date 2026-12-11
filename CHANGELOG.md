@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.0] - 2026-12-11
+
+### Changed
+- Bo cuc ba cot: Sheets | Tabs | Chi tiet, khong con phai cuon trang dai.
+- Chi tiet tab chia tab con Du lieu / Cot / Cau hinh; mot mau nhan, nut chinh doi theo viec can lam
+  tiep (Script khi chua co class, Asset khi da co).
+- Cot Tabs co cham mau trang thai, so dong du lieu, chu thich mau, phim len/xuong de doi tab,
+  menu chuot phai (Generate, hien script, hien asset, copy ten class).
+
+### Added
+- Tab Du lieu xem duoc toan bo sheet: chi ve dong dang hien, co dinh dong 1-2 va cot so dong,
+  do rong cot theo noi dung, header loi to do.
+
 ## [1.1.0] - 2026-12-11
 
 ### Changed

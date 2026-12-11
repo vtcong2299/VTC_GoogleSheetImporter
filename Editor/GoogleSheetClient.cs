@@ -24,6 +24,8 @@ namespace Vtcong.SheetImporter.Editor
         static string token;
         static string tokenEmail;
         static DateTime tokenExpire;
+        static string email;
+        static string emailStamp;
 
         public static string CustomPath
         {
@@ -50,8 +52,12 @@ namespace Vtcong.SheetImporter.Editor
             {
                 var path = CredentialPath;
                 if (path == null) return null;
-                try { return MiniJson.Parse(File.ReadAllText(path)) is Dictionary<string, object> json && json.TryGetValue("client_email", out var e) ? e as string : null; }
-                catch (Exception) { return null; }
+                var stamp = path + File.GetLastWriteTimeUtc(path).Ticks;
+                if (stamp == emailStamp) return email;
+                emailStamp = stamp;
+                try { email = MiniJson.Parse(File.ReadAllText(path)) is Dictionary<string, object> json && json.TryGetValue("client_email", out var e) ? e as string : null; }
+                catch (Exception) { email = null; }
+                return email;
             }
         }
 
