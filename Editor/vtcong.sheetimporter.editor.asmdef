@@ -1,0 +1,18 @@
+{
+    "name": "vtcong.sheetimporter.editor",
+    "rootNamespace": "Vtcong.SheetImporter.Editor",
+    "references": [
+        "vtcong.sheetimporter.runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
