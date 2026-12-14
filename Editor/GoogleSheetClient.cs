@@ -11,19 +11,18 @@ using UnityEngine;
 
 namespace Vtcong.SheetImporter.Editor
 {
-    public static class GoogleSheetClient
+    public static partial class GoogleSheetClient
     {
         const string PrefKey = "Vtcong.SheetImporter.Credential";
         const string Scope = "https://www.googleapis.com/auth/spreadsheets.readonly";
+        const string WriteScope = "https://www.googleapis.com/auth/spreadsheets";
         const string TokenUrl = "https://oauth2.googleapis.com/token";
         const string Api = "https://sheets.googleapis.com/v4/spreadsheets/";
         public const string UserSettingsPath = "UserSettings/VTCSheetImporter/credential.json";
         const string NabaPath = "Packages/com.nabagame.googlesheet.importer/Editor/bb-googlesheet-data-collector.json";
 
         static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
-        static string token;
-        static string tokenEmail;
-        static DateTime tokenExpire;
+        static readonly Dictionary<string, (string token, DateTime expire)> Tokens = new();
         static string email;
         static string emailStamp;
 
@@ -102,17 +101,18 @@ namespace Vtcong.SheetImporter.Editor
             _ => cell.ToString()
         };
 
-        // lấy access token từ service account, cache 55 phút
-        static string AccessToken()
+        // lấy access token từ service account theo quyền cần dùng, cache 55 phút
+        static string AccessToken(string scope = Scope)
         {
             var path = CredentialPath ?? throw new Exception("Chưa có file credential service account. Vào tab Cài đặt để chọn file .json.");
             var json = Dict(MiniJson.Parse(File.ReadAllText(path)));
             var email = (string)json["client_email"];
-            if (token != null && tokenEmail == email && DateTime.UtcNow < tokenExpire) return token;
+            var cacheKey = email + scope;
+            if (Tokens.TryGetValue(cacheKey, out var cached) && DateTime.UtcNow < cached.expire) return cached.token;
 
             var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             var header = Base64Url(Encoding.UTF8.GetBytes("{\"alg\":\"RS256\",\"typ\":\"JWT\"}"));
-            var claims = Base64Url(Encoding.UTF8.GetBytes($"{{\"iss\":\"{email}\",\"scope\":\"{Scope}\",\"aud\":\"{TokenUrl}\",\"iat\":{now},\"exp\":{now + 3600}}}"));
+            var claims = Base64Url(Encoding.UTF8.GetBytes($"{{\"iss\":\"{email}\",\"scope\":\"{scope}\",\"aud\":\"{TokenUrl}\",\"iat\":{now},\"exp\":{now + 3600}}}"));
             var unsigned = header + "." + claims;
             using var rsa = RSA.Create();
             rsa.ImportParameters(PrivateKey((string)json["private_key"]));
@@ -125,9 +125,8 @@ namespace Vtcong.SheetImporter.Editor
             });
             var body = Send(() => Http.PostAsync(TokenUrl, form));
             var result = Dict(MiniJson.Parse(body));
-            token = (string)result["access_token"];
-            tokenEmail = email;
-            tokenExpire = DateTime.UtcNow.AddMinutes(55);
+            var token = (string)result["access_token"];
+            Tokens[cacheKey] = (token, DateTime.UtcNow.AddMinutes(55));
             return token;
         }
 
@@ -144,7 +143,7 @@ namespace Vtcong.SheetImporter.Editor
         }
 
         // chạy request ngoài main thread rồi chờ, đổi lỗi Google thành thông báo dễ hiểu
-        static string Send(Func<Task<HttpResponseMessage>> send)
+        static string Send(Func<Task<HttpResponseMessage>> send, string role = "Viewer")
         {
             var (code, body) = Task.Run(async () =>
             {
@@ -160,7 +159,7 @@ namespace Vtcong.SheetImporter.Editor
                 message = error is Dictionary<string, object> e ? $"{e["message"]}" : $"{error}";
             }
             catch (Exception) { }
-            if (code == 403 || code == 404) message += $"\n\nKiểm tra Spreadsheet ID và share quyền Viewer cho: {ServiceEmail}";
+            if (code == 403 || code == 404) message += $"\n\nKiểm tra Spreadsheet ID và share quyền {role} cho: {ServiceEmail}";
             throw new Exception($"Google trả lỗi {code}: {message}");
         }
 

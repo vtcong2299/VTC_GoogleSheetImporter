@@ -15,7 +15,7 @@ namespace Vtcong.SheetImporter.Editor
         const float NumberWidth = 40f;
         const int WidthSample = 200;
 
-        enum Page { Guide, Settings, Sheet }
+        enum Page { Guide, Settings, Sheet, Builder }
         enum Detail { Data, Columns, Config }
         enum TabState { Skipped, Problem, HeaderError, NoScript, Outdated, NoAsset, Ready }
 
@@ -93,6 +93,7 @@ namespace Vtcong.SheetImporter.Editor
             {
                 DrawSheetsPane();
                 if (page == Page.Sheet && current) DrawSheetPage(current);
+                else if (page == Page.Builder) DrawBuilder();
                 else DrawStaticPage();
             }
         }
@@ -125,6 +126,7 @@ namespace Vtcong.SheetImporter.Editor
                 var content = email != null ? new GUIContent("● " + email, "Service account đang dùng") : new GUIContent("● Chưa có credential", "Bấm để chọn file .json");
                 if (GUILayout.Button(content, EditorStyles.toolbarButton)) page = Page.Settings;
                 GUI.contentColor = old;
+                if (GUILayout.Toggle(page == Page.Builder, new GUIContent("+ Tạo sheet", "Nhập tên sheet, ô A1 và danh sách field để tạo sheet dữ liệu"), EditorStyles.toolbarButton, GUILayout.Width(82)) && page != Page.Builder) ShowBuilder();
                 if (GUILayout.Toggle(page == Page.Guide, "Hướng dẫn", EditorStyles.toolbarButton, GUILayout.Width(78))) page = Page.Guide;
                 if (GUILayout.Toggle(page == Page.Settings, "Cài đặt", EditorStyles.toolbarButton, GUILayout.Width(62))) page = Page.Settings;
             }

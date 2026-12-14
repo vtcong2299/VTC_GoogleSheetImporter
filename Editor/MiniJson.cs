@@ -15,6 +15,60 @@ namespace Vtcong.SheetImporter.Editor
             return value;
         }
 
+        // ghi Dictionary, List, string, bool, số thành chuỗi JSON
+        public static string Write(object value)
+        {
+            var sb = new StringBuilder();
+            Write(sb, value);
+            return sb.ToString();
+        }
+
+        // ghi một giá trị bất kỳ
+        static void Write(StringBuilder sb, object value)
+        {
+            switch (value)
+            {
+                case null: sb.Append("null"); break;
+                case bool b: sb.Append(b ? "true" : "false"); break;
+                case string s: WriteText(sb, s); break;
+                case Dictionary<string, object> dict:
+                    sb.Append('{');
+                    foreach (var pair in dict)
+                    {
+                        if (sb[sb.Length - 1] != '{') sb.Append(',');
+                        WriteText(sb, pair.Key);
+                        sb.Append(':');
+                        Write(sb, pair.Value);
+                    }
+                    sb.Append('}');
+                    break;
+                case List<object> list:
+                    sb.Append('[');
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        if (i > 0) sb.Append(',');
+                        Write(sb, list[i]);
+                    }
+                    sb.Append(']');
+                    break;
+                case double d: sb.Append(d.ToString("R", CultureInfo.InvariantCulture)); break;
+                default: sb.Append(Convert.ToString(value, CultureInfo.InvariantCulture)); break;
+            }
+        }
+
+        // ghi chuỗi có escape
+        static void WriteText(StringBuilder sb, string s)
+        {
+            sb.Append('"');
+            foreach (var c in s)
+            {
+                if (c == '"' || c == '\\') sb.Append('\\').Append(c);
+                else if (c < ' ') sb.Append("\\u").Append(((int)c).ToString("x4"));
+                else sb.Append(c);
+            }
+            sb.Append('"');
+        }
+
         // đọc một giá trị bất kỳ
         static object Value(string s, ref int i)
         {

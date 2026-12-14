@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.0] - 2026-12-14
+
+### Added
+- Trang **Tao sheet** (`VTC > Sheet Builder` hoac nut tren thanh cong cu): nhap ten sheet, o A1 va danh sach field
+  viet tu do (`int Id`, `Name string`, `List<int> Costs`, `n_Id`, hoac chi ten field), tool dung header, dong mau va
+  xem truoc. Hang them nhanh chon duoc moi kieu, ke ca enum (chon trong project hoac go ten). Loi va canh bao kiem tra bang chinh bo doc header cua importer.
+- **Tao tren Google Sheet**: them tab moi vao spreadsheet, co dong header, dropdown cho enum va bool, ghi chu kieu tren
+  header, cot danh sach va vector dat dang van ban. Khong ghi de tab dang co. Can share quyen Editor cho service account.
+- **Copy de dan**: copy noi dung de dan vao o A1 khi chi co quyen Viewer.
+
 ## [1.2.0] - 2026-12-11
 
 ### Changed

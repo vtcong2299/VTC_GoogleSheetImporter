@@ -35,6 +35,33 @@ Share sheet cho email service account (hien trong tab Cai dat) voi quyen Viewer.
 
 Chi doi so lieu: Tai sheet + Generate All Asset. Them hoac doi cot: chay lai ca hai.
 
+## Tao sheet moi
+
+`VTC > Sheet Builder` (hoac nut `+ Tao sheet` trong cua so Sheet Importer):
+
+1. Nhap **Ten sheet** (ten tab) va **O A1** (ten class).
+2. Liet ke field, moi dong mot field. Viet kieu nao cung duoc:
+
+   | Dong | Header sinh ra |
+   |---|---|
+   | `int Id` / `Id int` / `Id: int` / `n_Id` | `n_Id` |
+   | `List<int> Costs` / `int[] Levels` | `li.n_Costs` / `ar.n_Levels` |
+   | `WeaponKind Kind` (enum) | `s_Kind:WeaponKind` |
+   | `Pair<int,string> Reward` | `p<n,s>_Reward` |
+   | `float Damage = 12.5 // sat thuong` | `f_Damage`, gia tri mau 12.5, ghi chu tren header |
+   | `MaxHp` (chi ten) | doan kieu theo ten, hien mau vang de kiem tra lai |
+
+   Hang duoi cung de them nhanh: chon Don/List/Mang, kieu, ten roi **+ Field**. Chon kieu **enum** (cuoi danh sach) thi
+   hien them o ten enum: go tay hoac bam **Chon...** de lay enum trong project.
+
+3. Xem truoc o luoi ben duoi, sua het dong do.
+4. **Tao tren Google Sheet** (can share quyen **Editor** cho service account) hoac **Copy de dan** vao o A1 cua tab trong.
+   Dan tay thi dat cac cot danh sach, vector thanh Format > Number > Plain text truoc, neu khong Google co the doi `1,2`
+   thanh so.
+
+Tool chi them tab moi, khong sua tab dang co. Enum chua co trong project van tao duoc sheet, nhung phai them enum
+truoc khi Generate Script. Cot asset (Sprite, Prefab...) de trong o dong mau.
+
 ## Ky hieu header
 
 | Header | Kieu C# | Vi du o |
