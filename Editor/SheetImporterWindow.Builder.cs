@@ -82,15 +82,15 @@ namespace Vtcong.SheetImporter.Editor
             GUILayout.Space(4);
             var width = EditorGUIUtility.labelWidth;
             EditorGUIUtility.labelWidth = 120;
-            newTabName = EditorGUILayout.TextField(new GUIContent("Tên sheet *", "Tên tab ở cuối trang Google Sheet. Asset sinh ra là Raw<Tên>.asset"), newTabName);
-            newClassName = EditorGUILayout.TextField(new GUIContent("Ô A1 *", "Tên class của một dòng, ví dụ Weapon sinh Weapon và WeaponData"), newClassName);
+            newTabName = EditorGUILayout.TextField(new GUIContent("Tên sheet *", "Tên tab ở cuối trang Google Sheet. Asset sinh ra là Raw<Tên>.asset"), newTabName, ui.Field);
+            newClassName = EditorGUILayout.TextField(new GUIContent("Ô A1 *", "Tên class của một dòng, ví dụ Weapon sinh Weapon và WeaponData"), newClassName, ui.Field);
             newSamples = EditorGUILayout.IntSlider(new GUIContent("Số dòng mẫu", "Dòng dữ liệu ví dụ để biết cách điền, 0 là chỉ có header"), newSamples, 0, 10);
             EditorGUIUtility.labelWidth = width;
             GUILayout.Space(6);
 
             GUILayout.Label("DANH SÁCH FIELD · mỗi dòng một field", ui.Caption);
             builderTextScroll = EditorGUILayout.BeginScrollView(builderTextScroll, GUILayout.ExpandHeight(true));
-            newFields = EditorGUILayout.TextArea(newFields, GUILayout.ExpandHeight(true));
+            newFields = EditorGUILayout.TextArea(newFields, ui.Area, GUILayout.ExpandHeight(true));
             EditorGUILayout.EndScrollView();
             GUILayout.Label("int Id  ·  WeaponKind Kind  ·  List<int> Costs  ·  n_Id  ·  chỉ ghi tên thì đoán kiểu", ui.Hint);
             GUILayout.Label("Thêm giá trị mẫu bằng =  và ghi chú bằng //  :  float Damage = 12.5 // sát thương", ui.Hint);
@@ -99,12 +99,12 @@ namespace Vtcong.SheetImporter.Editor
             var isEnum = addType == SheetTypes.All.Length;
             using (new EditorGUILayout.HorizontalScope())
             {
-                addContainer = EditorGUILayout.Popup(addContainer, ContainerLabels, GUILayout.Width(60));
-                addType = EditorGUILayout.Popup(addType, TypeLabels, GUILayout.Width(120));
-                addName = EditorGUILayout.TextField(addName);
+                addContainer = Dropdown(addContainer, ContainerLabels, GUILayout.Width(60));
+                addType = Dropdown(addType, TypeLabels, GUILayout.Width(120));
+                addName = EditorGUILayout.TextField(addName, ui.Field);
                 using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(addName) || isEnum && string.IsNullOrWhiteSpace(addEnum)))
                 {
-                    if (GUILayout.Button(new GUIContent("+ Field", "Thêm field vào cuối danh sách"), GUILayout.Width(64)))
+                    if (Small(new GUIContent("+ Field", "Thêm field vào cuối danh sách"), GUILayout.Width(64)))
                     {
                         var container = addContainer == 1 ? "li." : addContainer == 2 ? "ar." : "";
                         var header = isEnum ? $"s_{addName.Trim()}:{addEnum.Trim()}" : $"{SheetTypes.All[addType].Prefixes[0]}_{addName.Trim()}";
@@ -124,10 +124,12 @@ namespace Vtcong.SheetImporter.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 GUILayout.Label("Enum", GUILayout.Width(60));
-                addEnum = EditorGUILayout.TextField(addEnum);
+                addEnum = EditorGUILayout.TextField(addEnum, ui.Field);
                 var content = new GUIContent("Chọn...", "Enum có trong code của project. Enum chưa có hoặc nằm trong package thì gõ tên");
-                var rect = GUILayoutUtility.GetRect(content, EditorStyles.popup, GUILayout.Width(80));
-                if (!EditorGUI.DropdownButton(rect, content, FocusType.Keyboard)) return;
+                var rect = GUILayoutUtility.GetRect(content, ui.Popup, GUILayout.Width(80));
+                var open = EditorGUI.DropdownButton(rect, content, FocusType.Keyboard, ui.Popup);
+                Arrow(rect);
+                if (!open) return;
                 GUI.FocusControl(null);
                 new EnumDropdown(name =>
                 {
@@ -188,7 +190,7 @@ namespace Vtcong.SheetImporter.Editor
                 using (new EditorGUILayout.VerticalScope(GUILayout.Width(300)))
                 {
                     var names = sources.ConvertAll(s => s.name).ToArray();
-                    var index = EditorGUILayout.Popup("Thêm vào Google Sheet", sources.IndexOf(newTarget), names);
+                    var index = Dropdown("Thêm vào Google Sheet", sources.IndexOf(newTarget), names);
                     if (index >= 0) newTarget = sources[index];
                     GUILayout.Label(sources.Count == 0 ? "Chưa có sheet nào, bấm + Thêm sheet để dán link" : "Cần share quyền Editor cho email service account", ui.Hint);
                 }

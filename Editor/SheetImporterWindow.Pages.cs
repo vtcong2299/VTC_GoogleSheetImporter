@@ -31,7 +31,7 @@ namespace Vtcong.SheetImporter.Editor
                     EditorGUILayout.LabelField("Email cần share", email ?? "-", ui.Mono);
                     using (new EditorGUI.DisabledScope(email == null))
                     {
-                        if (GUILayout.Button("Copy", GUILayout.Width(60)))
+                        if (Small(new GUIContent("Copy"), GUILayout.Width(60)))
                         {
                             EditorGUIUtility.systemCopyBuffer = email;
                             ShowNotification(new GUIContent("Đã copy email"));
@@ -96,7 +96,7 @@ namespace Vtcong.SheetImporter.Editor
                 {
                     GUILayout.Label("Ký hiệu kiểu", ui.Section);
                     GUILayout.FlexibleSpace();
-                    guideSearch = EditorGUILayout.TextField(guideSearch, EditorStyles.toolbarSearchField, GUILayout.Width(220));
+                    guideSearch = SearchField(guideSearch, GUILayout.Width(220));
                 }
                 GUILayout.Label("Bấm vào một dòng để copy header mẫu. Viết tắt hay viết đầy đủ đều được, không phân biệt hoa thường.", ui.Hint);
                 TypeGroup(SheetTypeGroup.Number, "SỐ");

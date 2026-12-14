@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.0] - 2026-12-14
+
+### Changed
+- Giao dien dap noi: nut bo goc, noi len khoi nen, bam hoac dang bat thi chim xuong; o nhap, o tim kiem va dong dang
+  chon dap chim; the noi dung va nhan trang thai bo goc. Nen sinh bang code cho ca giao dien toi, sang va man hinh 2x.
+
 ## [1.3.0] - 2026-12-14
 
 ### Added

@@ -116,7 +116,7 @@ namespace Vtcong.SheetImporter.Editor
         // thanh trên cùng: tên tool, trạng thái credential, trang chung
         void DrawToolbar()
         {
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+            using (new EditorGUILayout.HorizontalScope(ui.Toolbar))
             {
                 GUILayout.Label("VTC Sheet Importer", ui.ToolbarTitle);
                 GUILayout.FlexibleSpace();
@@ -124,11 +124,11 @@ namespace Vtcong.SheetImporter.Editor
                 var old = GUI.contentColor;
                 GUI.contentColor = email != null ? Styles.Green : Styles.Orange;
                 var content = email != null ? new GUIContent("● " + email, "Service account đang dùng") : new GUIContent("● Chưa có credential", "Bấm để chọn file .json");
-                if (GUILayout.Button(content, EditorStyles.toolbarButton)) page = Page.Settings;
+                if (Small(content)) page = Page.Settings;
                 GUI.contentColor = old;
-                if (GUILayout.Toggle(page == Page.Builder, new GUIContent("+ Tạo sheet", "Nhập tên sheet, ô A1 và danh sách field để tạo sheet dữ liệu"), EditorStyles.toolbarButton, GUILayout.Width(82)) && page != Page.Builder) ShowBuilder();
-                if (GUILayout.Toggle(page == Page.Guide, "Hướng dẫn", EditorStyles.toolbarButton, GUILayout.Width(78))) page = Page.Guide;
-                if (GUILayout.Toggle(page == Page.Settings, "Cài đặt", EditorStyles.toolbarButton, GUILayout.Width(62))) page = Page.Settings;
+                if (Nav(page == Page.Builder, new GUIContent("+ Tạo sheet", "Nhập tên sheet, ô A1 và danh sách field để tạo sheet dữ liệu"), GUILayout.Width(82)) && page != Page.Builder) ShowBuilder();
+                if (Nav(page == Page.Guide, new GUIContent("Hướng dẫn"), GUILayout.Width(78))) page = Page.Guide;
+                if (Nav(page == Page.Settings, new GUIContent("Cài đặt"), GUILayout.Width(62))) page = Page.Settings;
             }
         }
 
@@ -141,7 +141,7 @@ namespace Vtcong.SheetImporter.Editor
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     GUILayout.Space(8);
-                    search = EditorGUILayout.TextField(search, EditorStyles.toolbarSearchField);
+                    search = SearchField(search);
                     GUILayout.Space(8);
                 }
                 GUILayout.Space(6);
@@ -157,7 +157,7 @@ namespace Vtcong.SheetImporter.Editor
                     using (new EditorGUILayout.VerticalScope())
                     {
                         if (Secondary(new GUIContent("+  Thêm sheet"))) CreateSheet("New Sheet");
-                        if (GUILayout.Button("Nhập cấu hình từ Naba", EditorStyles.miniButton)) ImportFromNaba();
+                        if (Small(new GUIContent("Nhập cấu hình từ Naba"))) ImportFromNaba();
                     }
                     GUILayout.Space(8);
                 }
@@ -171,9 +171,7 @@ namespace Vtcong.SheetImporter.Editor
         {
             var rect = GUILayoutUtility.GetRect(10, 38, GUILayout.ExpandWidth(true));
             var selected = page == Page.Sheet && current == s;
-            if (selected) EditorGUI.DrawRect(rect, Styles.Selection);
-            else if (rect.Contains(Event.current.mousePosition)) EditorGUI.DrawRect(rect, Styles.Hover);
-            if (selected) EditorGUI.DrawRect(new Rect(rect.x, rect.y, 3, rect.height), Styles.Accent);
+            RowBack(rect, selected);
 
             GUI.Label(new Rect(rect.x + 12, rect.y + 3, rect.width - 16, 18), s.name, selected ? ui.ItemBold : ui.Item);
             GUI.Label(new Rect(rect.x + 12, rect.y + 19, rect.width - 16, 15), s.Tabs.Count == 0 ? "chưa tải" : $"{s.Tabs.Count} tab · {s.LoadedAt}", ui.Hint);
@@ -331,9 +329,7 @@ namespace Vtcong.SheetImporter.Editor
             var info = Info(s, tab);
             var rect = GUILayoutUtility.GetRect(10, 28, GUILayout.ExpandWidth(true));
             var selected = s.SelectedTab == index;
-            if (selected) EditorGUI.DrawRect(rect, Styles.Selection);
-            else if (rect.Contains(Event.current.mousePosition)) EditorGUI.DrawRect(rect, Styles.Hover);
-            if (selected) EditorGUI.DrawRect(new Rect(rect.x, rect.y, 3, rect.height), Styles.Accent);
+            RowBack(rect, selected);
 
             Dot(new Rect(rect.x + 8, rect.y, 16, rect.height), StateColor(info.State));
             var style = info.State == TabState.Skipped ? ui.CellDim : selected ? ui.ItemBold : ui.Item;
@@ -637,9 +633,9 @@ namespace Vtcong.SheetImporter.Editor
                     EditorGUI.BeginChangeCheck();
                     Undo.RecordObject(s, "Sheet Importer");
                     GUILayout.Label("GOOGLE SHEET", ui.Caption);
-                    s.SpreadsheetId = SheetSource.ExtractId(EditorGUILayout.DelayedTextField(new GUIContent("Spreadsheet ID", "Dán cả link Google Sheet cũng được"), s.SpreadsheetId));
+                    s.SpreadsheetId = SheetSource.ExtractId(EditorGUILayout.DelayedTextField(new GUIContent("Spreadsheet ID", "Dán cả link Google Sheet cũng được"), s.SpreadsheetId, ui.Field));
                     if (string.IsNullOrEmpty(s.SpreadsheetId)) GUILayout.Label("Dán link Google Sheet vào ô trên, tool tự lấy ID.", ui.Hint);
-                    s.Namespace = EditorGUILayout.TextField(new GUIContent("Namespace", "Để trống: class ở global như tool cũ"), s.Namespace);
+                    s.Namespace = EditorGUILayout.TextField(new GUIContent("Namespace", "Để trống: class ở global như tool cũ"), s.Namespace, ui.Field);
                     GUILayout.Space(10);
                     GUILayout.Label("THƯ MỤC SINH RA", ui.Caption);
                     s.ScriptFolder = FolderField(new GUIContent("Script *", "Nơi đặt file XData.cs"), s.ScriptFolder);
@@ -744,16 +740,16 @@ namespace Vtcong.SheetImporter.Editor
         }
 
         // ô chọn thư mục trong Assets, tô đỏ khi sai
-        static string FolderField(GUIContent label, string value)
+        string FolderField(GUIContent label, string value)
         {
             using (new EditorGUILayout.HorizontalScope())
             {
                 var invalid = !string.IsNullOrEmpty(value) && !AssetDatabase.IsValidFolder(value);
                 var old = GUI.color;
                 if (invalid) GUI.color = new Color(1f, 0.6f, 0.6f);
-                value = EditorGUILayout.TextField(label, value);
+                value = EditorGUILayout.TextField(label, value, ui.Field);
                 GUI.color = old;
-                if (GUILayout.Button(EditorGUIUtility.IconContent("d_Folder Icon"), GUILayout.Width(28), GUILayout.Height(18)))
+                if (Small(EditorGUIUtility.IconContent("d_Folder Icon"), GUILayout.Width(28)))
                 {
                     var picked = EditorUtility.OpenFolderPanel(label.text, string.IsNullOrEmpty(value) ? "Assets" : value, "").Replace('\\', '/');
                     var root = Path.GetFullPath("Assets").Replace('\\', '/');
