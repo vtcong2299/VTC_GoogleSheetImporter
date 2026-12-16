@@ -11,7 +11,10 @@ namespace Vtcong.SheetImporter.Editor
         const string SheetFolder = "Assets/Editor/VTCSheetImporter";
         const float RowHeight = 22f;
         const float SheetsWidth = 190f;
+        const float SheetsRailWidth = 44f;
         const float TabsWidth = 210f;
+        const float TabsNarrowWidth = 170f;
+        const float NarrowWidth = 900f;
         const float NumberWidth = 40f;
         const int WidthSample = 200;
 
@@ -42,9 +45,11 @@ namespace Vtcong.SheetImporter.Editor
         Vector2 detailScroll;
         Styles ui;
 
+        bool Narrow => position.width < NarrowWidth;
+
         // mở cửa sổ từ menu VTC
         [MenuItem("VTC/Sheet Importer &#g", priority = 70)]
-        static void Open() => GetWindow<SheetImporterWindow>().minSize = new Vector2(960, 540);
+        static void Open() => GetWindow<SheetImporterWindow>().minSize = new Vector2(640, 420);
 
         // nạp danh sách sheet, bật sự kiện rê chuột
         void OnEnable()
@@ -123,7 +128,7 @@ namespace Vtcong.SheetImporter.Editor
                 var email = GoogleSheetClient.ServiceEmail;
                 var old = GUI.contentColor;
                 GUI.contentColor = email != null ? Styles.Green : Styles.Orange;
-                var content = email != null ? new GUIContent("● " + email, "Service account đang dùng") : new GUIContent("● Chưa có credential", "Bấm để chọn file .json");
+                var content = email != null ? new GUIContent(Narrow ? "● credential OK" : "● " + email, "Service account đang dùng: " + email) : new GUIContent("● Chưa có credential", "Bấm để chọn file .json");
                 if (Small(content)) page = Page.Settings;
                 GUI.contentColor = old;
                 if (Nav(page == Page.Builder, new GUIContent("+ Tạo sheet", "Nhập tên sheet, ô A1 và danh sách field để tạo sheet dữ liệu"), GUILayout.Width(82)) && page != Page.Builder) ShowBuilder();
@@ -135,31 +140,35 @@ namespace Vtcong.SheetImporter.Editor
         // cột 1: danh sách sheet
         void DrawSheetsPane()
         {
-            using (new EditorGUILayout.VerticalScope(ui.Pane1, GUILayout.Width(SheetsWidth), GUILayout.ExpandHeight(true)))
+            var narrow = Narrow;
+            using (new EditorGUILayout.VerticalScope(ui.Pane1, GUILayout.Width(narrow ? SheetsRailWidth : SheetsWidth), GUILayout.ExpandHeight(true)))
             {
                 GUILayout.Space(8);
-                using (new EditorGUILayout.HorizontalScope())
+                if (!narrow)
                 {
-                    GUILayout.Space(8);
-                    search = SearchField(search);
-                    GUILayout.Space(8);
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        GUILayout.Space(8);
+                        search = SearchField(search);
+                        GUILayout.Space(8);
+                    }
+                    GUILayout.Space(6);
+                    GUILayout.Label($"   SHEETS · {sources.Count}", ui.Caption);
                 }
-                GUILayout.Space(6);
-                GUILayout.Label($"   SHEETS · {sources.Count}", ui.Caption);
-                sheetsScroll = EditorGUILayout.BeginScrollView(sheetsScroll, GUIStyle.none, GUI.skin.verticalScrollbar);
+                sheetsScroll = EditorGUILayout.BeginScrollView(sheetsScroll, GUIStyle.none, narrow ? GUIStyle.none : GUI.skin.verticalScrollbar);
                 foreach (var s in sources)
-                    if (string.IsNullOrEmpty(search) || s.name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0) DrawSheetItem(s);
-                if (sources.Count == 0) GUILayout.Label("   Chưa có sheet nào.", ui.Hint);
+                    if (narrow || string.IsNullOrEmpty(search) || s.name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0) DrawSheetItem(s, narrow);
+                if (sources.Count == 0 && !narrow) GUILayout.Label("   Chưa có sheet nào.", ui.Hint);
                 EditorGUILayout.EndScrollView();
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    GUILayout.Space(8);
+                    GUILayout.Space(narrow ? 4 : 8);
                     using (new EditorGUILayout.VerticalScope())
                     {
-                        if (Secondary(new GUIContent("+  Thêm sheet"))) CreateSheet("New Sheet");
-                        if (Small(new GUIContent("Nhập cấu hình từ Naba"))) ImportFromNaba();
+                        if (Secondary(new GUIContent(narrow ? "+" : "+  Thêm sheet", "Thêm sheet"))) CreateSheet("New Sheet");
+                        if (Small(new GUIContent(narrow ? "N" : "Nhập cấu hình từ Naba", "Nhập cấu hình từ Naba"))) ImportFromNaba();
                     }
-                    GUILayout.Space(8);
+                    GUILayout.Space(narrow ? 4 : 8);
                 }
                 GUILayout.Space(8);
             }
@@ -167,14 +176,19 @@ namespace Vtcong.SheetImporter.Editor
         }
 
         // một sheet trong danh sách, chuột phải để có thêm lệnh
-        void DrawSheetItem(SheetSource s)
+        void DrawSheetItem(SheetSource s, bool narrow)
         {
-            var rect = GUILayoutUtility.GetRect(10, 38, GUILayout.ExpandWidth(true));
+            var rect = GUILayoutUtility.GetRect(10, narrow ? 34 : 38, GUILayout.ExpandWidth(true));
             var selected = page == Page.Sheet && current == s;
             RowBack(rect, selected);
 
-            GUI.Label(new Rect(rect.x + 12, rect.y + 3, rect.width - 16, 18), s.name, selected ? ui.ItemBold : ui.Item);
-            GUI.Label(new Rect(rect.x + 12, rect.y + 19, rect.width - 16, 15), s.Tabs.Count == 0 ? "chưa tải" : $"{s.Tabs.Count} tab · {s.LoadedAt}", ui.Hint);
+            var info = s.Tabs.Count == 0 ? "chưa tải" : $"{s.Tabs.Count} tab · {s.LoadedAt}";
+            if (narrow) GUI.Label(rect, new GUIContent(s.name.Substring(0, Mathf.Min(2, s.name.Length)), $"{s.name}\n{info}"), selected ? ui.CenterBold : ui.CenterItem);
+            else
+            {
+                GUI.Label(new Rect(rect.x + 12, rect.y + 3, rect.width - 16, 18), s.name, selected ? ui.ItemBold : ui.Item);
+                GUI.Label(new Rect(rect.x + 12, rect.y + 19, rect.width - 16, 15), info, ui.Hint);
+            }
 
             var e = Event.current;
             if (e.type != EventType.MouseDown || !rect.Contains(e.mousePosition)) return;
@@ -271,7 +285,7 @@ namespace Vtcong.SheetImporter.Editor
         {
             using (new EditorGUILayout.HorizontalScope(ui.Bar))
             {
-                using (new EditorGUILayout.VerticalScope(GUILayout.Width(300)))
+                using (new EditorGUILayout.VerticalScope(GUILayout.MinWidth(120), GUILayout.MaxWidth(300)))
                 {
                     EditorGUI.BeginChangeCheck();
                     var newName = EditorGUILayout.DelayedTextField(s.name, ui.Title, GUILayout.Height(22));
@@ -289,21 +303,32 @@ namespace Vtcong.SheetImporter.Editor
                     if (Secondary(new GUIContent(EditorGUIUtility.IconContent("d_BuildSettings.Web.Small").image, "Mở sheet trên trình duyệt"), GUILayout.Width(34))) Application.OpenURL(s.Url);
                     if (Secondary(new GUIContent(" Tải sheet", EditorGUIUtility.IconContent("d_Refresh").image, "Tải mọi tab từ Google"))) Load(s);
                 }
-                GUILayout.Space(10);
+            }
+            var bar = GUILayoutUtility.GetLastRect();
+            EditorGUI.DrawRect(new Rect(bar.x, bar.yMax - 1, bar.width, 1), Styles.Line);
+        }
+
+        // thanh nút chạy cho cả sheet, neo ở đáy để màn nhỏ vẫn thấy
+        void DrawSheetFoot(SheetSource s)
+        {
+            using (new EditorGUILayout.HorizontalScope(ui.Foot))
+            {
+                if (!Narrow) GUILayout.Label("Áp dụng cho mọi tab", ui.Hint, GUILayout.Height(26));
+                GUILayout.FlexibleSpace();
                 using (new EditorGUI.DisabledScope(s.Tabs.Count == 0))
                 {
                     if (Secondary(new GUIContent("Generate All Script", "Sinh class cho mọi tab"))) Run(() => SheetGenerator.GenerateScripts(s, s.Tabs).Show("Generate All Script"));
                     if (Primary(new GUIContent("Generate All Asset", "Đổ dữ liệu mọi tab vào ScriptableObject"))) Run(() => SheetGenerator.GenerateAssets(s, s.Tabs).Show("Generate All Asset"));
                 }
             }
-            var bar = GUILayoutUtility.GetLastRect();
-            EditorGUI.DrawRect(new Rect(bar.x, bar.yMax - 1, bar.width, 1), Styles.Line);
+            var foot = GUILayoutUtility.GetLastRect();
+            EditorGUI.DrawRect(new Rect(foot.x, foot.y, foot.width, 1), Styles.Line);
         }
 
         // cột 2: các tab của sheet kèm chấm trạng thái
         void DrawTabsPane(SheetSource s)
         {
-            using (new EditorGUILayout.VerticalScope(ui.Pane2, GUILayout.Width(TabsWidth), GUILayout.ExpandHeight(true)))
+            using (new EditorGUILayout.VerticalScope(ui.Pane2, GUILayout.Width(Narrow ? TabsNarrowWidth : TabsWidth), GUILayout.ExpandHeight(true)))
             {
                 GUILayout.Space(8);
                 using (new EditorGUILayout.HorizontalScope())
@@ -425,6 +450,7 @@ namespace Vtcong.SheetImporter.Editor
                     GUILayout.Space(8);
                     EditorGUILayout.EndScrollView();
                 }
+                DrawSheetFoot(s);
             }
         }
 
@@ -632,22 +658,22 @@ namespace Vtcong.SheetImporter.Editor
                 {
                     EditorGUI.BeginChangeCheck();
                     Undo.RecordObject(s, "Sheet Importer");
-                    GUILayout.Label("GOOGLE SHEET", ui.Caption);
+                    Group("GOOGLE SHEET", Styles.Green);
                     s.SpreadsheetId = SheetSource.ExtractId(EditorGUILayout.DelayedTextField(new GUIContent("Spreadsheet ID", "Dán cả link Google Sheet cũng được"), s.SpreadsheetId, ui.Field));
                     if (string.IsNullOrEmpty(s.SpreadsheetId)) GUILayout.Label("Dán link Google Sheet vào ô trên, tool tự lấy ID.", ui.Hint);
                     s.Namespace = EditorGUILayout.TextField(new GUIContent("Namespace", "Để trống: class ở global như tool cũ"), s.Namespace, ui.Field);
                     GUILayout.Space(10);
-                    GUILayout.Label("THƯ MỤC SINH RA", ui.Caption);
+                    Group("THƯ MỤC SINH RA", Styles.Blue);
                     s.ScriptFolder = FolderField(new GUIContent("Script *", "Nơi đặt file XData.cs"), s.ScriptFolder);
                     s.AssetFolder = FolderField(new GUIContent("Asset *", "Nơi đặt Raw<Tab>.asset"), s.AssetFolder);
                     GUILayout.Space(10);
-                    GUILayout.Label("TÌM ASSET THEO TÊN · để trống là tìm cả Assets", ui.Caption);
+                    Group("TÌM ASSET THEO TÊN · để trống là tìm cả Assets", Styles.Yellow);
                     s.SpriteFolder = FolderField(new GUIContent("Sprite"), s.SpriteFolder);
                     s.PrefabFolder = FolderField(new GUIContent("Prefab"), s.PrefabFolder);
                     s.SearchFolder = FolderField(new GUIContent("Asset khác", "AudioClip, Material, SkeletonData..."), s.SearchFolder);
                     s.DefaultSprite = (Sprite)EditorGUILayout.ObjectField(new GUIContent("Sprite mặc định", "Dùng khi không tìm thấy sprite"), s.DefaultSprite, typeof(Sprite), false, GUILayout.Height(18));
                     GUILayout.Space(10);
-                    GUILayout.Label("Ô TRỐNG", ui.Caption);
+                    Group("Ô TRỐNG", Styles.Gray);
                     s.FillEmptyFromAbove = EditorGUILayout.ToggleLeft(new GUIContent("Lấy giá trị dòng trên (giống tool cũ)", "Tắt: ô trống nhận giá trị mặc định"), s.FillEmptyFromAbove);
                     if (EditorGUI.EndChangeCheck())
                     {
@@ -664,7 +690,7 @@ namespace Vtcong.SheetImporter.Editor
         {
             TabState.Ready => Styles.Green,
             TabState.NoAsset => Styles.Yellow,
-            TabState.NoScript => Styles.Accent,
+            TabState.NoScript => Styles.Blue,
             TabState.Outdated => Styles.Orange,
             TabState.HeaderError => Styles.Red,
             TabState.Problem => Styles.Orange,

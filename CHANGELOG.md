@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.0] - 2026-12-16
+
+### Changed
+- Mau nhan tim: thanh cong cu chuyen mau, cac cot nen anh tim, nut chinh to dac, dong dang chon co vach tim ben trai.
+- Trang Cau hinh: moi nhom co mau va vach rieng (Google Sheet xanh la, Thu muc xanh duong, Tim asset vang, O trong xam).
+- Nut **Generate All Script** / **Generate All Asset** chuyen xuong thanh day cot chi tiet, luon thay du cua so hep.
+- Cua so hep hon 900px: cot Sheets thu thanh dai bieu tuong 44px, cot Tabs hep lai, email credential rut gon.
+  Kich thuoc toi thieu cua cua so giam con 640x420.
+
 ## [1.4.0] - 2026-12-14
 
 ### Changed
