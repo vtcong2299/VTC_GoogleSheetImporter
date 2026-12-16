@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.0] - 2026-12-16
+
+### Added
+- Sua o ngay trong tab Du lieu: bam dup hoac Enter de sua, Enter luu, Esc huy. O da sua to vang, re chuot xem gia tri
+  goc. Generate Asset dung luon du lieu da sua.
+- Thanh **N o da sua** o cuoi cua so: **Huy sua** tra ve gia tri luc tai, **Ghi de len Google** ghi len sheet that. Truoc
+  khi ghi, tool doc lai Google, bao o nao nguoi khac da doi sau luc tai, va sao luu cac tab vao `Library/SheetBackup`.
+
+### Changed
+- Kiem tra enum: **Sua sheet thanh** chi sua trong bang sua cua tool, khong ghi thang len Google nua.
+- Tai sheet khi con o da sua chua ghi thi hoi truoc khi bo.
+
 ## [1.6.0] - 2026-12-16
 
 ### Added

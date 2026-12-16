@@ -128,7 +128,7 @@ namespace Vtcong.SheetImporter.Editor
             return prev[b.Length];
         }
 
-        // ghi lên Google rồi sửa code enum; lỗi mạng thì dừng trước khi đụng code
+        // sửa ô vào bảng sửa của tool (chưa ghi Google) rồi thêm tên mới vào code enum
         public static string Apply(SheetSource source, List<EnumIssue> issues)
         {
             var cells = new Dictionary<(SheetTab, int, int), string>();
@@ -155,19 +155,12 @@ namespace Vtcong.SheetImporter.Editor
             var report = new StringBuilder();
             if (cells.Count > 0)
             {
-                var writes = new List<(string, int, int, string)>();
-                foreach (var pair in cells) writes.Add((pair.Key.Item1.Name, pair.Key.Item2, pair.Key.Item3, pair.Value));
-                GoogleSheetClient.WriteCells(source.SpreadsheetId, writes);
-                foreach (var pair in cells)
-                {
-                    var (tab, row, column) = pair.Key;
-                    var cellList = tab.Rows[row].Cells;
-                    while (cellList.Count <= column) cellList.Add(string.Empty);
-                    cellList[column] = pair.Value;
-                }
+                Undo.RecordObject(source, "Sửa enum trên sheet");
+                foreach (var pair in cells) source.SetCell(pair.Key.Item1, pair.Key.Item2, pair.Key.Item3, pair.Value);
                 EditorUtility.SetDirty(source);
                 AssetDatabase.SaveAssetIfDirty(source);
-                report.AppendLine($"Đã sửa {cells.Count} ô trên Google Sheet.");
+                report.AppendLine($"Đã sửa {cells.Count} ô trong bảng sửa của tool (tô vàng ở tab Dữ liệu).");
+                report.AppendLine("Bấm Ghi đè lên Google ở cuối cửa sổ để ghi lên sheet thật, hoặc để nguyên: Generate Asset dùng luôn dữ liệu đã sửa.");
             }
 
             foreach (var pair in adds)

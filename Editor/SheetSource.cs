@@ -38,6 +38,16 @@ namespace Vtcong.SheetImporter.Editor
         }
     }
 
+    // một ô đã sửa trong tool, giữ giá trị lúc tải để huỷ hoặc so với Google trước khi ghi đè
+    [Serializable]
+    public class SheetEdit
+    {
+        public string Tab;
+        public int Row;
+        public int Column;
+        public string Old;
+    }
+
     public class SheetSource : ScriptableObject
     {
         static readonly Regex IdInUrl = new(@"/spreadsheets/d/([A-Za-z0-9_-]+)");
@@ -54,6 +64,7 @@ namespace Vtcong.SheetImporter.Editor
         public List<SheetTab> Tabs = new();
         public string LoadedAt;
         public int SelectedTab;
+        public List<SheetEdit> Edits = new();
 
         public string Url => $"https://docs.google.com/spreadsheets/d/{SpreadsheetId}/edit";
 
@@ -75,5 +86,31 @@ namespace Vtcong.SheetImporter.Editor
 
         // tìm tab theo tên
         public SheetTab FindTab(string name) => Tabs.Find(t => t.Name == name);
+
+        // ô đã sửa trong tool, null khi chưa sửa
+        public SheetEdit FindEdit(SheetTab tab, int row, int column) => Edits.Find(e => e.Tab == tab.Name && e.Row == row && e.Column == column);
+
+        // sửa một ô trong tool, nhớ giá trị gốc; sửa về đúng giá trị gốc thì bỏ ghi nhận
+        public void SetCell(SheetTab tab, int row, int column, string text)
+        {
+            var cells = tab.Rows[row].Cells;
+            while (cells.Count <= column) cells.Add(string.Empty);
+            if (cells[column] == text) return;
+            var edit = FindEdit(tab, row, column);
+            if (edit == null) Edits.Add(new SheetEdit { Tab = tab.Name, Row = row, Column = column, Old = cells[column] });
+            else if (edit.Old == text) Edits.Remove(edit);
+            cells[column] = text;
+        }
+
+        // trả mọi ô đã sửa về giá trị lúc tải
+        public void RevertEdits()
+        {
+            foreach (var e in Edits)
+            {
+                var tab = FindTab(e.Tab);
+                if (tab != null && e.Row < tab.Rows.Count && e.Column < tab.Rows[e.Row].Cells.Count) tab.Rows[e.Row].Cells[e.Column] = e.Old;
+            }
+            Edits.Clear();
+        }
     }
 }

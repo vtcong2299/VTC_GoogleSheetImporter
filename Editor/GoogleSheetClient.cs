@@ -68,7 +68,13 @@ namespace Vtcong.SheetImporter.Editor
             var names = new List<string>();
             foreach (var sheet in List(Dict(meta)["sheets"]))
                 names.Add((string)Dict(Dict(sheet)["properties"])["title"]);
+            return LoadTabs(spreadsheetId, names, auth);
+        }
 
+        // tải nội dung các tab theo tên
+        public static List<SheetTab> LoadTabs(string spreadsheetId, List<string> names, string auth = null)
+        {
+            auth ??= AccessToken();
             var url = new StringBuilder($"{Api}{spreadsheetId}/values:batchGet?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING");
             foreach (var name in names) url.Append("&ranges=").Append(Uri.EscapeDataString($"'{name.Replace("'", "''")}'"));
             var ranges = List(Dict(Get(url.ToString(), auth))["valueRanges"]);

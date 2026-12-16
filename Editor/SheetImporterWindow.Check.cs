@@ -25,7 +25,7 @@ namespace Vtcong.SheetImporter.Editor
         void DrawCheck(SheetSource s)
         {
             GUILayout.Label("Giá trị trên sheet không có trong enum của project. Chọn cách sửa cho từng giá trị rồi bấm Áp dụng.\n" +
-                            "Sửa sheet ghi thẳng lên Google (cần quyền Editor), nên bấm Tải sheet trước để không đè thay đổi mới.", ui.Hint);
+                            "Sửa sheet chỉ sửa trong bảng của tool; muốn ghi lên sheet thật thì bấm Ghi đè lên Google ở cuối cửa sổ.", ui.Hint);
             GUILayout.Space(6);
             if (issues == null || issuesSource != s)
             {

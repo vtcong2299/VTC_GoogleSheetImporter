@@ -442,7 +442,7 @@ namespace Vtcong.SheetImporter.Editor
                 if (hasTab) DrawTabHeader(s, tab, info);
                 DrawSubTabs(info);
 
-                if (detail == Detail.Data && hasTab) DrawGrid(tab, info);
+                if (detail == Detail.Data && hasTab) DrawGrid(tab, info, s);
                 else
                 {
                     detailScroll = EditorGUILayout.BeginScrollView(detailScroll);
@@ -453,6 +453,7 @@ namespace Vtcong.SheetImporter.Editor
                     GUILayout.Space(8);
                     EditorGUILayout.EndScrollView();
                 }
+                DrawEditBar(s);
                 DrawSheetFoot(s);
             }
         }
@@ -506,10 +507,11 @@ namespace Vtcong.SheetImporter.Editor
                 if (detail == value) EditorGUI.DrawRect(new Rect(r.x + 6, r.yMax - 2, r.width - 12, 2), Styles.Accent);
                 x += w + 4;
             }
+            if (detail == Detail.Data && info != null && !Narrow) GUI.Label(new Rect(x + 8, rect.y, rect.xMax - x - 20, rect.height - 1), "Bấm đúp hoặc Enter để sửa ô", ui.Hint);
         }
 
         // bảng dữ liệu toàn sheet, cố định 2 dòng đầu và cột số dòng, chỉ vẽ phần đang thấy
-        void DrawGrid(SheetTab tab, TabInfo info)
+        void DrawGrid(SheetTab tab, TabInfo info, SheetSource editable = null)
         {
             var area = GUILayoutUtility.GetRect(10, 10, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
             if (Event.current.type == EventType.Layout) return;
@@ -565,8 +567,13 @@ namespace Vtcong.SheetImporter.Editor
                     if (cx + widths[c] >= gridScroll.x && cx <= gridScroll.x + body.width)
                     {
                         var text = row.Get(c);
-                        GUI.Label(new Rect(cx, y, widths[c] - 1, RowHeight), text.Length > 30 ? new GUIContent(text, text) : new GUIContent(text), skipped ? ui.CellDim : ui.Cell);
+                        var cell = new Rect(cx, y, widths[c] - 1, RowHeight);
+                        var edit = editable && editable.Edits.Count > 0 ? editable.FindEdit(tab, r + 2, c) : null;
+                        if (edit != null) EditorGUI.DrawRect(cell, new Color(Styles.Yellow.r, Styles.Yellow.g, Styles.Yellow.b, 0.22f));
+                        var label = edit != null ? new GUIContent(text, $"Gốc: {edit.Old}") : text.Length > 30 ? new GUIContent(text, text) : new GUIContent(text);
+                        GUI.Label(cell, label, skipped ? ui.CellDim : ui.Cell);
                         EditorGUI.DrawRect(new Rect(cx + widths[c] - 1, y, 1, RowHeight), Styles.GridLine);
+                        if (editable) GridCellInput(editable, tab, cell, r + 2, c);
                     }
                     cx += widths[c];
                 }
@@ -817,12 +824,15 @@ namespace Vtcong.SheetImporter.Editor
         // tải mọi tab của sheet về và lưu vào asset
         void Load(SheetSource s)
         {
+            if (s.Edits.Count > 0 && !EditorUtility.DisplayDialog("Tải sheet", $"Có {s.Edits.Count} ô đã sửa trong tool chưa ghi lên Google. Tải lại sẽ bỏ các ô này.", "Tải và bỏ sửa", "Huỷ")) GUIUtility.ExitGUI();
+            editing = false;
             try
             {
                 EditorUtility.DisplayProgressBar("Sheet Importer", "Đang tải Google Sheet...", 0.5f);
                 var tabs = GoogleSheetClient.LoadAll(s.SpreadsheetId);
                 Undo.RecordObject(s, "Load Sheet");
                 s.Tabs = tabs;
+                s.Edits.Clear();
                 if (issuesSource == s) issues = null;
                 s.LoadedAt = DateTime.Now.ToString("HH:mm dd/MM");
                 s.SelectedTab = Mathf.Clamp(s.SelectedTab, 0, Mathf.Max(0, tabs.Count - 1));
