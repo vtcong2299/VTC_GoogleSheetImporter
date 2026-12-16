@@ -27,6 +27,24 @@ namespace Vtcong.SheetImporter.Editor
             }, "Editor");
         }
 
+        // ghi đè nội dung từng ô (dòng, cột tính từ 0) trong một lượt, giữ nguyên chữ không để Google đổi kiểu
+        public static void WriteCells(string spreadsheetId, List<(string tab, int row, int column, string text)> cells)
+        {
+            var data = cells.ConvertAll(c => (object)new Json
+            {
+                ["range"] = $"'{c.tab.Replace("'", "''")}'!{EnumCheck.ColumnName(c.column)}{c.row + 1}",
+                ["values"] = new List<object> { new List<object> { c.text } }
+            });
+            var body = MiniJson.Write(new Json { ["valueInputOption"] = "RAW", ["data"] = data });
+            var auth = AccessToken(WriteScope);
+            Send(() =>
+            {
+                var request = new HttpRequestMessage(HttpMethod.Post, $"{Api}{spreadsheetId}/values:batchUpdate") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", auth);
+                return Http.SendAsync(request);
+            }, "Editor");
+        }
+
         // các lệnh tạo tab, ghi ô, định dạng và dropdown, gửi chung một lượt nên lỗi là không tạo gì
         static List<object> TabRequests(SheetDraft draft, int sheetId)
         {

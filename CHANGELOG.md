@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0] - 2026-12-16
+
+### Added
+- Nut **Kiem tra enum** tren thanh sheet va tab con **Kiem tra**: liet ke gia tri o cot enum khong co trong code, moi gia
+  tri chon sua o tren Google Sheet thanh ten enum co san (goi y ten gan nhat), them ten moi vao khai bao enum trong file
+  `.cs`, hoac bo qua.
+
 ## [1.5.1] - 2026-12-16
 
 ### Fixed

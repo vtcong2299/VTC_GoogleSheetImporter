@@ -19,7 +19,7 @@ namespace Vtcong.SheetImporter.Editor
         const int WidthSample = 200;
 
         enum Page { Guide, Settings, Sheet, Builder }
-        enum Detail { Data, Columns, Config }
+        enum Detail { Data, Columns, Config, Check }
         enum TabState { Skipped, Problem, HeaderError, NoScript, Outdated, NoAsset, Ready }
 
         sealed class TabInfo
@@ -303,6 +303,8 @@ namespace Vtcong.SheetImporter.Editor
                     if (Secondary(new GUIContent(EditorGUIUtility.IconContent("d_BuildSettings.Web.Small").image, "Mở sheet trên trình duyệt"), GUILayout.Width(34))) Application.OpenURL(s.Url);
                     if (Secondary(new GUIContent(" Tải sheet", EditorGUIUtility.IconContent("d_Refresh").image, "Tải mọi tab từ Google"))) Load(s);
                 }
+                using (new EditorGUI.DisabledScope(s.Tabs.Count == 0))
+                    if (Secondary(new GUIContent("Kiểm tra enum", "Tìm giá trị enum trên sheet không có trong code, chọn sửa sheet hoặc sửa enum"))) CheckEnums(s);
             }
             var bar = GUILayoutUtility.GetLastRect();
             EditorGUI.DrawRect(new Rect(bar.x, bar.yMax - 1, bar.width, 1), Styles.Line);
@@ -446,6 +448,7 @@ namespace Vtcong.SheetImporter.Editor
                     detailScroll = EditorGUILayout.BeginScrollView(detailScroll);
                     GUILayout.Space(8);
                     if (detail == Detail.Columns && hasTab) DrawColumns(tab, info);
+                    else if (detail == Detail.Check && hasTab) DrawCheck(s);
                     else DrawConfig(s);
                     GUILayout.Space(8);
                     EditorGUILayout.EndScrollView();
@@ -492,7 +495,7 @@ namespace Vtcong.SheetImporter.Editor
             EditorGUI.DrawRect(new Rect(rect.x, rect.yMax - 1, rect.width, 1), Styles.Line);
             var x = rect.x + 8;
             var columns = info?.Columns?.Count ?? 0;
-            var labels = new[] { ("Dữ liệu", Detail.Data, info != null), ($"Cột ({columns})", Detail.Columns, info != null), ("Cấu hình", Detail.Config, true) };
+            var labels = new[] { ("Dữ liệu", Detail.Data, info != null), ($"Cột ({columns})", Detail.Columns, info != null), ("Cấu hình", Detail.Config, true), (issues != null && issuesSource == current && issues.Count > 0 ? $"Kiểm tra ({issues.Count})" : "Kiểm tra", Detail.Check, info != null) };
             foreach (var (label, value, enabled) in labels)
             {
                 var style = detail == value ? ui.SubTabOn : ui.SubTab;
@@ -820,6 +823,7 @@ namespace Vtcong.SheetImporter.Editor
                 var tabs = GoogleSheetClient.LoadAll(s.SpreadsheetId);
                 Undo.RecordObject(s, "Load Sheet");
                 s.Tabs = tabs;
+                if (issuesSource == s) issues = null;
                 s.LoadedAt = DateTime.Now.ToString("HH:mm dd/MM");
                 s.SelectedTab = Mathf.Clamp(s.SelectedTab, 0, Mathf.Max(0, tabs.Count - 1));
                 EditorUtility.SetDirty(s);

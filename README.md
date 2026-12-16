@@ -35,6 +35,22 @@ Share sheet cho email service account (hien trong tab Cai dat) voi quyen Viewer.
 
 Chi doi so lieu: Tai sheet + Generate All Asset. Them hoac doi cot: chay lai ca hai.
 
+## Kiem tra enum
+
+Nut **Kiem tra enum** tren thanh sheet quet moi tab, tim gia tri o cot enum khong co trong enum cua project (so khong
+phan biet hoa thuong, gia tri so luon hop le). Tab con **Kiem tra** liet ke tung gia tri sai kem vi tri o, moi gia tri
+chon mot cach:
+
+- **Sua sheet thanh**: doi o tren Google Sheet sang mot ten enum co san, tool goi y ten gan nhat. Can share quyen
+  **Editor** cho service account. Nen Tai sheet truoc de khong de thay doi moi tren Google.
+- **Them vao enum**: chen ten moi vao cuoi khai bao enum trong file `.cs` (Assets hoac package nhung/local), giu thut le
+  va dau phay; enum co gia tri gan tay hoac `[Flags]` thi ghi them gia tri ke tiep. Gia tri co dau cach hoac ky tu la
+  duoc doi thanh ten C# hop le va sua ca o tren sheet cho khop.
+- **Bo qua**.
+
+Bam **Ap dung**: tool ghi Google truoc, loi mang thi dung lai va chua sua code. Them enum xong cho Unity bien dich roi
+bam Asset. Cot dropdown tren Google khong tu them ten enum moi.
+
 ## Tao sheet moi
 
 `VTC > Sheet Builder` (hoac nut `+ Tao sheet` trong cua so Sheet Importer):
