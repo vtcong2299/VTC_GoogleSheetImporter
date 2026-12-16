@@ -11,7 +11,7 @@ namespace Vtcong.SheetImporter.Editor
         const string SheetFolder = "Assets/Editor/VTCSheetImporter";
         const float RowHeight = 22f;
         const float SheetsWidth = 190f;
-        const float SheetsRailWidth = 44f;
+        const float SheetsRailWidth = 66f;
         const float TabsWidth = 210f;
         const float TabsNarrowWidth = 170f;
         const float NarrowWidth = 900f;
@@ -183,7 +183,7 @@ namespace Vtcong.SheetImporter.Editor
             RowBack(rect, selected);
 
             var info = s.Tabs.Count == 0 ? "chưa tải" : $"{s.Tabs.Count} tab · {s.LoadedAt}";
-            if (narrow) GUI.Label(rect, new GUIContent(s.name.Substring(0, Mathf.Min(2, s.name.Length)), $"{s.name}\n{info}"), selected ? ui.CenterBold : ui.CenterItem);
+            if (narrow) GUI.Label(rect, new GUIContent(s.name.Substring(0, Mathf.Min(4, s.name.Length)), $"{s.name}\n{info}"), selected ? ui.CenterBold : ui.CenterItem);
             else
             {
                 GUI.Label(new Rect(rect.x + 12, rect.y + 3, rect.width - 16, 18), s.name, selected ? ui.ItemBold : ui.Item);
@@ -775,6 +775,8 @@ namespace Vtcong.SheetImporter.Editor
                 if (invalid) GUI.color = new Color(1f, 0.6f, 0.6f);
                 value = EditorGUILayout.TextField(label, value, ui.Field);
                 GUI.color = old;
+                var dropped = DropFolder(GUILayoutUtility.GetLastRect());
+                if (dropped != null) value = dropped;
                 if (Small(EditorGUIUtility.IconContent("d_Folder Icon"), GUILayout.Width(28)))
                 {
                     var picked = EditorUtility.OpenFolderPanel(label.text, string.IsNullOrEmpty(value) ? "Assets" : value, "").Replace('\\', '/');
@@ -785,6 +787,28 @@ namespace Vtcong.SheetImporter.Editor
                 }
             }
             return value;
+        }
+
+        // nhận thư mục kéo từ tab Project vào rect, kéo file thì lấy thư mục chứa nó
+        static string DropFolder(Rect rect)
+        {
+            var e = Event.current;
+            if ((e.type != EventType.DragUpdated && e.type != EventType.DragPerform) || !rect.Contains(e.mousePosition)) return null;
+            string folder = null;
+            foreach (var path in DragAndDrop.paths)
+            {
+                folder = AssetDatabase.IsValidFolder(path) ? path : Path.GetDirectoryName(path)?.Replace('\\', '/');
+                if (folder != null && (folder == "Assets" || folder.StartsWith("Assets/"))) break;
+                folder = null;
+            }
+            if (folder == null) return null;
+            DragAndDrop.visualMode = DragAndDropVisualMode.Link;
+            if (e.type == EventType.DragUpdated) { e.Use(); return null; }
+            DragAndDrop.AcceptDrag();
+            GUI.changed = true;
+            GUI.FocusControl(null);
+            e.Use();
+            return folder;
         }
 
         // tải mọi tab của sheet về và lưu vào asset

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.1] - 2026-12-16
+
+### Fixed
+- Dai bieu tuong cot Sheets khi cua so hep rong 66px (truoc 44px), hien 4 ky tu dau ten sheet.
+- Cac o thu muc (Script, Asset, Sprite, Prefab, Asset khac) nhan keo tha folder tu tab Project; keo file thi lay thu muc chua no.
+
 ## [1.5.0] - 2026-12-16
 
 ### Changed
