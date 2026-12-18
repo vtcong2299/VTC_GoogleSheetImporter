@@ -64,11 +64,18 @@ namespace Vtcong.SheetImporter.Editor
         public static List<SheetTab> LoadAll(string spreadsheetId)
         {
             var auth = AccessToken();
-            var meta = Get($"{Api}{spreadsheetId}?fields=sheets.properties.title", auth);
+            return LoadTabs(spreadsheetId, TabNames(spreadsheetId, auth), auth);
+        }
+
+        // tên các tab đang có trên Google, chỉ đọc metadata nên nhanh
+        public static List<string> TabNames(string spreadsheetId, string auth = null)
+        {
+            var meta = Get($"{Api}{spreadsheetId}?fields=sheets.properties.title", auth ?? AccessToken());
             var names = new List<string>();
-            foreach (var sheet in List(Dict(meta)["sheets"]))
+            if (!Dict(meta).TryGetValue("sheets", out var sheets)) return names;
+            foreach (var sheet in List(sheets))
                 names.Add((string)Dict(Dict(sheet)["properties"])["title"]);
-            return LoadTabs(spreadsheetId, names, auth);
+            return names;
         }
 
         // tải nội dung các tab theo tên

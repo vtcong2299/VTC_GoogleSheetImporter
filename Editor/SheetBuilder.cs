@@ -27,6 +27,7 @@ namespace Vtcong.SheetImporter.Editor
         public readonly List<string> Errors = new();
         public readonly List<string> Warnings = new();
         public SheetTab Tab;
+        public bool TextOnly;
     }
 
     // dựng nội dung một tab (A1, header, dòng mẫu) từ danh sách field viết tự do
@@ -244,10 +245,12 @@ namespace Vtcong.SheetImporter.Editor
             return type.Type == typeof(string) ? $"Text{row + 1}" : type.Example;
         }
 
-        // ghi chú gắn vào ô header trên Google Sheet
+        // ghi chú gắn vào ô header trên Google Sheet, null với cột trống hoặc cột ghi chú #
         public static string HeaderNote(SheetField field)
         {
             var col = field.Column;
+            var header = field.Header?.Trim() ?? string.Empty;
+            if (header.Length == 0 || header.StartsWith("#")) return null;
             var sb = new StringBuilder();
             if (!string.IsNullOrEmpty(field.Note)) sb.AppendLine(field.Note);
             sb.Append("Kiểu: ").Append(col.Valid ? col.Describe.Replace("global::", "") : field.Header.Substring(field.Header.IndexOf(':') + 1));
@@ -261,6 +264,26 @@ namespace Vtcong.SheetImporter.Editor
 
         // ô chỉ chứa true/false
         public static bool IsBool(SheetColumn col) => col.Container == SheetContainer.None && col.Element != null && col.Element.Type == typeof(bool);
+
+        // dựng bản nháp từ một tab có sẵn trong tool: giữ nguyên mọi ô, mỗi cột một field để lấy định dạng và dropdown enum
+        public static SheetDraft FromTab(SheetTab tab)
+        {
+            var draft = new SheetDraft { TabName = tab.Name, ClassName = tab.Rows.Count > 0 ? tab.Rows[0].Get(0) : string.Empty, TextOnly = true };
+            draft.Tab = new SheetTab { Name = tab.Name };
+            var columns = 0;
+            foreach (var row in tab.Rows)
+            {
+                draft.Tab.Rows.Add(new SheetRow { Cells = row.Cells.ConvertAll(c => c ?? string.Empty) });
+                columns = Math.Max(columns, row.Cells.Count);
+            }
+            for (int c = 0; c < columns; c++)
+            {
+                var header = tab.Header?.Get(c) ?? string.Empty;
+                var column = SheetColumn.Parse(header, c) ?? new SheetColumn { Header = header, Index = c, Error = "cột ghi chú" };
+                draft.Fields.Add(new SheetField { Line = c + 1, Header = header, Column = column });
+            }
+            return draft;
+        }
 
         // nội dung dạng TSV để dán thẳng vào ô A1
         public static string ToTsv(SheetDraft draft)

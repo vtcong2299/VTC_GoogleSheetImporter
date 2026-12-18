@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.7.1] - 2026-12-18
+
+### Added
+- Tab chi co trong tool (them vao SheetSource bang code, chua co tren Google) hien mau cam kem dau `+` tren cot Tabs.
+  Tool so voi danh sach tab tren Google lay luc Tai sheet, hoac doc metadata khi chon sheet lan dau.
+- Nut **Tao tab nay tren Google** khi dang chon tab nhu vay: hoi xac nhan (ten tab, so cot, so dong), tao tab bang
+  `CreateTab` voi dinh dang va dropdown enum nhu Sheet Builder, bo cac o sua cua tab do roi Tai lai sheet. Google tu
+  choi neu trung ten nen tab cu khong bi ghi de.
+
+### Changed
+- **Ghi de len Google** gap o sua thuoc tab chua co tren Google thi hoi: tao tab do truoc, huy, hoac bo qua tab do va ghi
+  cac tab con lai (o sua cua tab bo qua van giu trong tool).
+- Tab tao tu tool ghi moi o dang chu (`stringValue`) de sheet locale vi_VN khong doi `15.5` thanh ngay. Sheet Builder
+  van ghi so va bool dung kieu nhu truoc.
+- Tab moi co so dong it nhat bang so dong dang co cong 100 (truoc co dinh 1000).
+
 ## [1.7.0] - 2026-12-16
 
 ### Added

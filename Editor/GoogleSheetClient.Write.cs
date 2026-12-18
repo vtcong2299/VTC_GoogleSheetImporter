@@ -59,7 +59,7 @@ namespace Vtcong.SheetImporter.Editor
                         {
                             ["sheetId"] = sheetId,
                             ["title"] = draft.TabName,
-                            ["gridProperties"] = new Json { ["rowCount"] = NewTabRows, ["columnCount"] = Math.Max(NewTabColumns, columns), ["frozenRowCount"] = 2 }
+                            ["gridProperties"] = new Json { ["rowCount"] = Math.Max(NewTabRows, draft.Tab.Rows.Count + 100), ["columnCount"] = Math.Max(NewTabColumns, columns), ["frozenRowCount"] = 2 }
                         }
                     }
                 }
@@ -122,10 +122,10 @@ namespace Vtcong.SheetImporter.Editor
             return requests;
         }
 
-        // dữ liệu một ô: số và bool ghi đúng kiểu, dòng header có màu và ghi chú
+        // dữ liệu một ô: số và bool ghi đúng kiểu (TextOnly thì luôn ghi chữ), dòng header có màu và ghi chú
         static Json Cell(SheetDraft draft, int row, int column)
         {
-            var text = draft.Tab.Rows[row].Cells[column];
+            var text = draft.Tab.Rows[row].Cells[column] ?? string.Empty;
             var cell = new Json();
             if (text.Length > 0) cell["userEnteredValue"] = new Json { ["stringValue"] = text };
             if (row == 0) cell["userEnteredFormat"] = new Json { ["textFormat"] = new Json { ["bold"] = true, ["fontSize"] = 12 } };
@@ -136,9 +136,10 @@ namespace Vtcong.SheetImporter.Editor
                     ["backgroundColor"] = new Json { ["red"] = 0.81, ["green"] = 0.89, ["blue"] = 0.95 },
                     ["textFormat"] = new Json { ["bold"] = true }
                 };
-                cell["note"] = SheetBuilder.HeaderNote(draft.Fields[column]);
+                var note = SheetBuilder.HeaderNote(draft.Fields[column]);
+                if (note != null) cell["note"] = note;
             }
-            if (row < 2) return cell;
+            if (row < 2 || draft.TextOnly) return cell;
 
             var col = draft.Fields[column].Column;
             if (SheetBuilder.IsNumber(col) && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)) cell["userEnteredValue"] = new Json { ["numberValue"] = number };

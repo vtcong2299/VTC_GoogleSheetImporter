@@ -208,6 +208,7 @@ namespace Vtcong.SheetImporter.Editor
             var configured = !string.IsNullOrEmpty(s.SpreadsheetId) && AssetDatabase.IsValidFolder(s.ScriptFolder) && AssetDatabase.IsValidFolder(s.AssetFolder);
             if (!configured || s.Tabs.Count == 0) detail = Detail.Config;
             else if (detail == Detail.Config) detail = Detail.Data;
+            if (!s.RemoteKnown && s.Tabs.Count > 0) RefreshRemote(s);
             GUI.FocusControl(null);
         }
 
@@ -360,7 +361,11 @@ namespace Vtcong.SheetImporter.Editor
 
             Dot(new Rect(rect.x + 8, rect.y, 16, rect.height), StateColor(info.State));
             var style = info.State == TabState.Skipped ? ui.CellDim : selected ? ui.ItemBold : ui.Item;
-            GUI.Label(new Rect(rect.x + 26, rect.y, rect.width - 70, rect.height), new GUIContent(tab.Name, StateText(info.State)), style);
+            var localOnly = s.IsLocalOnly(tab);
+            var old = GUI.contentColor;
+            if (localOnly) GUI.contentColor = Styles.Orange;
+            GUI.Label(new Rect(rect.x + 26, rect.y, rect.width - 70, rect.height), new GUIContent(localOnly ? "+ " + tab.Name : tab.Name, localOnly ? $"Chưa có trên Google · {StateText(info.State)}" : StateText(info.State)), style);
+            GUI.contentColor = old;
             GUI.Label(new Rect(rect.xMax - 46, rect.y, 36, rect.height), info.DataRows.ToString(), ui.Right);
 
             var e = Event.current;
@@ -380,6 +385,11 @@ namespace Vtcong.SheetImporter.Editor
                 Dot(new Rect(r.x + 8, r.y, 16, r.height), StateColor(state));
                 GUI.Label(new Rect(r.x + 26, r.y, r.width - 26, r.height), StateText(state), ui.Hint);
             }
+            var last = GUILayoutUtility.GetRect(10, 15, GUILayout.ExpandWidth(true));
+            var old = GUI.contentColor;
+            GUI.contentColor = Styles.Orange;
+            GUI.Label(new Rect(last.x + 10, last.y, last.width - 10, last.height), "+ chưa có trên Google", ui.Hint);
+            GUI.contentColor = old;
             GUILayout.Space(8);
         }
 
@@ -468,6 +478,7 @@ namespace Vtcong.SheetImporter.Editor
                 var pill = GUILayoutUtility.GetRect(new GUIContent(StateText(info.State)), ui.Pill, GUILayout.Width(150), GUILayout.Height(20));
                 Pill(pill, StateText(info.State), StateColor(info.State));
                 GUILayout.FlexibleSpace();
+                if (s.IsLocalOnly(tab) && Primary(new GUIContent("Tạo tab này trên Google", "Tab chỉ có trong tool, bấm để tạo tab cùng tên với toàn bộ nội dung trên Google Sheet"))) CreateRemoteTab(s, tab);
                 var canScript = info.State >= TabState.NoScript;
                 var canAsset = info.State >= TabState.NoAsset;
                 var scriptFirst = info.State == TabState.NoScript || info.State == TabState.Outdated;
@@ -832,6 +843,7 @@ namespace Vtcong.SheetImporter.Editor
                 var tabs = GoogleSheetClient.LoadAll(s.SpreadsheetId);
                 Undo.RecordObject(s, "Load Sheet");
                 s.Tabs = tabs;
+                s.SetRemoteTabs(tabs.ConvertAll(t => t.Name));
                 s.Edits.Clear();
                 if (issuesSource == s) issues = null;
                 s.LoadedAt = DateTime.Now.ToString("HH:mm dd/MM");

@@ -132,42 +132,91 @@ namespace Vtcong.SheetImporter.Editor
             }
         }
 
-        // so ô trên Google với lúc tải, sao lưu tab rồi ghi đè; lỗi thì giữ nguyên bảng sửa
+        // so ô trên Google với lúc tải, sao lưu tab rồi ghi đè; tab chưa có trên Google thì hỏi tạo hay bỏ qua; lỗi thì giữ nguyên bảng sửa
         void PushEdits(SheetSource s)
         {
             if (editing) CommitCell(s);
             try
             {
                 EditorUtility.DisplayProgressBar("Sheet Importer", "Đang đọc sheet trên Google...", 0.3f);
-                var names = new List<string>();
+                var remote = GoogleSheetClient.TabNames(s.SpreadsheetId);
+                s.SetRemoteTabs(remote);
+                EditorUtility.SetDirty(s);
+                EditorUtility.ClearProgressBar();
+
+                var skip = new HashSet<string>();
+                var created = 0;
+                var missing = new List<string>();
                 foreach (var e in s.Edits)
+                    if (!remote.Contains(e.Tab) && !missing.Contains(e.Tab)) missing.Add(e.Tab);
+                if (missing.Count > 0)
+                {
+                    var lines = new List<string>();
+                    foreach (var name in missing)
+                    {
+                        var tab = s.FindTab(name);
+                        lines.Add(tab == null ? $"• {name} (không còn trong tool)" : $"• {name} ({TabSize(tab, SheetBuilder.FromTab(tab))})");
+                    }
+                    var choice = EditorUtility.DisplayDialogComplex("Tab chưa có trên Google",
+                        $"{missing.Count} tab có ô đã sửa nhưng chưa có trên Google:\n{string.Join("\n", lines)}\n\n" +
+                        "Tạo tab: tạo các tab này trên Google với toàn bộ nội dung trong tool, rồi ghi các tab còn lại.\n" +
+                        "Bỏ qua: giữ ô sửa của các tab này trong tool, chỉ ghi các tab đã có.", "Tạo tab", "Huỷ", "Bỏ qua");
+                    if (choice == 1) GUIUtility.ExitGUI();
+                    foreach (var name in missing)
+                    {
+                        var tab = s.FindTab(name);
+                        if (choice == 2 || tab == null)
+                        {
+                            skip.Add(name);
+                            continue;
+                        }
+                        EditorUtility.DisplayProgressBar("Sheet Importer", $"Đang tạo tab {name} trên Google...", 0.5f);
+                        CreateOnGoogle(s, tab);
+                        created++;
+                    }
+                    EditorUtility.ClearProgressBar();
+                }
+
+                var pending = s.Edits.FindAll(e => !skip.Contains(e.Tab));
+                if (pending.Count == 0)
+                {
+                    ShowNotification(new GUIContent(created > 0 ? $"Đã tạo {created} tab trên Google" : "Không có ô nào để ghi"));
+                    AssetDatabase.SaveAssetIfDirty(s);
+                    infos.Clear();
+                    GUIUtility.ExitGUI();
+                }
+
+                EditorUtility.DisplayProgressBar("Sheet Importer", "Đang đọc sheet trên Google...", 0.3f);
+                var names = new List<string>();
+                foreach (var e in pending)
                     if (!names.Contains(e.Tab)) names.Add(e.Tab);
                 var live = GoogleSheetClient.LoadTabs(s.SpreadsheetId, names);
                 EditorUtility.ClearProgressBar();
 
                 var changed = new List<string>();
-                foreach (var e in s.Edits)
+                foreach (var e in pending)
                 {
                     var tab = live[names.IndexOf(e.Tab)];
                     var now = e.Row < tab.Rows.Count ? tab.Rows[e.Row].Get(e.Column) : string.Empty;
                     if (now != e.Old) changed.Add($"{e.Tab}!{EnumCheck.ColumnName(e.Column)}{e.Row + 1}: \"{now}\"");
                 }
-                var message = $"Ghi {s.Edits.Count} ô lên Google Sheet \"{s.name}\"?\nBản sao các tab trước khi ghi lưu ở {BackupFolder}.";
+                var message = $"Ghi {pending.Count} ô lên Google Sheet \"{s.name}\"?\nBản sao các tab trước khi ghi lưu ở {BackupFolder}.";
+                if (created > 0) message += $"\nĐã tạo {created} tab mới trên Google.";
+                if (skip.Count > 0) message += $"\nBỏ qua tab chưa có trên Google: {string.Join(", ", skip)}.";
                 if (changed.Count > 0) message += $"\n\n⚠ {changed.Count} ô đã bị người khác sửa trên Google sau lúc tải, ghi đè sẽ mất:\n" + string.Join("\n", changed.GetRange(0, Mathf.Min(8, changed.Count))) + (changed.Count > 8 ? "\n..." : "");
                 if (!EditorUtility.DisplayDialog("Ghi đè lên Google", message, "Ghi đè", "Huỷ")) GUIUtility.ExitGUI();
 
                 EditorUtility.DisplayProgressBar("Sheet Importer", "Đang ghi lên Google...", 0.7f);
                 var folder = Backup(s, live);
                 var writes = new List<(string, int, int, string)>();
-                foreach (var e in s.Edits) writes.Add((e.Tab, e.Row, e.Column, s.FindTab(e.Tab)?.Rows[e.Row].Get(e.Column) ?? string.Empty));
+                foreach (var e in pending) writes.Add((e.Tab, e.Row, e.Column, s.FindTab(e.Tab)?.Rows[e.Row].Get(e.Column) ?? string.Empty));
                 GoogleSheetClient.WriteCells(s.SpreadsheetId, writes);
                 Undo.RecordObject(s, "Ghi đè lên Google");
-                var count = s.Edits.Count;
-                s.Edits.Clear();
+                s.Edits.RemoveAll(e => !skip.Contains(e.Tab));
                 EditorUtility.SetDirty(s);
                 AssetDatabase.SaveAssetIfDirty(s);
-                ShowNotification(new GUIContent($"Đã ghi {count} ô lên Google"));
-                Debug.Log($"[Sheet Importer] Đã ghi {count} ô lên {s.name}, bản sao trước khi ghi: {folder}");
+                ShowNotification(new GUIContent($"Đã ghi {pending.Count} ô lên Google" + (created > 0 ? $", tạo {created} tab" : "")));
+                Debug.Log($"[Sheet Importer] Đã ghi {pending.Count} ô lên {s.name}, bản sao trước khi ghi: {folder}");
             }
             catch (ExitGUIException) { throw; }
             catch (Exception e)

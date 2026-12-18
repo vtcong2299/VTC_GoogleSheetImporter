@@ -65,6 +65,8 @@ namespace Vtcong.SheetImporter.Editor
         public string LoadedAt;
         public int SelectedTab;
         public List<SheetEdit> Edits = new();
+        public List<string> RemoteTabs = new();
+        public bool RemoteKnown;
 
         public string Url => $"https://docs.google.com/spreadsheets/d/{SpreadsheetId}/edit";
 
@@ -86,6 +88,16 @@ namespace Vtcong.SheetImporter.Editor
 
         // tìm tab theo tên
         public SheetTab FindTab(string name) => Tabs.Find(t => t.Name == name);
+
+        // tab chỉ có trong tool, chưa có trên Google; chưa biết danh sách Google thì coi như có
+        public bool IsLocalOnly(SheetTab tab) => RemoteKnown && !RemoteTabs.Contains(tab.Name);
+
+        // nhớ danh sách tab đang có trên Google
+        public void SetRemoteTabs(List<string> names)
+        {
+            RemoteTabs = new List<string>(names);
+            RemoteKnown = true;
+        }
 
         // ô đã sửa trong tool, null khi chưa sửa
         public SheetEdit FindEdit(SheetTab tab, int row, int column) => Edits.Find(e => e.Tab == tab.Name && e.Row == row && e.Column == column);

@@ -1,6 +1,6 @@
 {
   "name": "com.vtcong.sheetimporter",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "displayName": "VTC Sheet Importer",
   "description": "Nhap du lieu tu Google Sheet thanh class C# va ScriptableObject. Khai bao kieu bang tien to tren dong header (n_, f_, d_, s_, c_, b_, v3_, col_, li.n_, ar.f_, p<n,s>_, s_Ten:Enum...), Generate Script / Generate Asset cho tung tab hoac ca sheet. Sheet Builder tao tab moi tu danh sach field. Tuong thich dinh dang cua Naba Googlesheet Importer, khong can Odin, khong can DLL Google.",
   "unity": "2022.3",
