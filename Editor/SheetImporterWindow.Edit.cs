@@ -155,7 +155,7 @@ namespace Vtcong.SheetImporter.Editor
                     foreach (var name in missing)
                     {
                         var tab = s.FindTab(name);
-                        lines.Add(tab == null ? $"• {name} (không còn trong tool)" : $"• {name} ({TabSize(tab, SheetBuilder.FromTab(tab))})");
+                        lines.Add(tab == null ? $"• {name} (không còn trong tool)" : $"• {name} ({TabSize(tab, SheetDraft.FromTab(tab))})");
                     }
                     var choice = EditorUtility.DisplayDialogComplex("Tab chưa có trên Google",
                         $"{missing.Count} tab có ô đã sửa nhưng chưa có trên Google:\n{string.Join("\n", lines)}\n\n" +

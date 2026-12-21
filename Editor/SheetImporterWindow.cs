@@ -18,7 +18,7 @@ namespace Vtcong.SheetImporter.Editor
         const float NumberWidth = 40f;
         const int WidthSample = 200;
 
-        enum Page { Guide, Settings, Sheet, Builder }
+        enum Page { Guide, Settings, Sheet }
         enum Detail { Data, Columns, Config, Check }
         enum TabState { Skipped, Problem, HeaderError, NoScript, Outdated, NoAsset, Ready }
 
@@ -98,7 +98,6 @@ namespace Vtcong.SheetImporter.Editor
             {
                 DrawSheetsPane();
                 if (page == Page.Sheet && current) DrawSheetPage(current);
-                else if (page == Page.Builder) DrawBuilder();
                 else DrawStaticPage();
             }
         }
@@ -131,7 +130,6 @@ namespace Vtcong.SheetImporter.Editor
                 var content = email != null ? new GUIContent(Narrow ? "● credential OK" : "● " + email, "Service account đang dùng: " + email) : new GUIContent("● Chưa có credential", "Bấm để chọn file .json");
                 if (Small(content)) page = Page.Settings;
                 GUI.contentColor = old;
-                if (Nav(page == Page.Builder, new GUIContent("+ Tạo sheet", "Nhập tên sheet, ô A1 và danh sách field để tạo sheet dữ liệu"), GUILayout.Width(82)) && page != Page.Builder) ShowBuilder();
                 if (Nav(page == Page.Guide, new GUIContent("Hướng dẫn"), GUILayout.Width(78))) page = Page.Guide;
                 if (Nav(page == Page.Settings, new GUIContent("Cài đặt"), GUILayout.Width(62))) page = Page.Settings;
             }
@@ -208,7 +206,7 @@ namespace Vtcong.SheetImporter.Editor
             var configured = !string.IsNullOrEmpty(s.SpreadsheetId) && AssetDatabase.IsValidFolder(s.ScriptFolder) && AssetDatabase.IsValidFolder(s.AssetFolder);
             if (!configured || s.Tabs.Count == 0) detail = Detail.Config;
             else if (detail == Detail.Config) detail = Detail.Data;
-            if (!s.RemoteKnown && s.Tabs.Count > 0) RefreshRemote(s);
+            AutoCheckRemote(s);
             GUI.FocusControl(null);
         }
 
@@ -304,6 +302,8 @@ namespace Vtcong.SheetImporter.Editor
                     if (Secondary(new GUIContent(EditorGUIUtility.IconContent("d_BuildSettings.Web.Small").image, "Mở sheet trên trình duyệt"), GUILayout.Width(34))) Application.OpenURL(s.Url);
                     if (Secondary(new GUIContent(" Tải sheet", EditorGUIUtility.IconContent("d_Refresh").image, "Tải mọi tab từ Google"))) Load(s);
                 }
+                using (new EditorGUI.DisabledScope(!hasId || s.Tabs.Count == 0))
+                    if (Secondary(new GUIContent("Kiểm tra Google", "Hỏi lại Google xem tab nào đã có, tab nào chưa được tạo"))) CheckRemote(s);
                 using (new EditorGUI.DisabledScope(s.Tabs.Count == 0))
                     if (Secondary(new GUIContent("Kiểm tra enum", "Tìm giá trị enum trên sheet không có trong code, chọn sửa sheet hoặc sửa enum"))) CheckEnums(s);
             }
@@ -341,9 +341,15 @@ namespace Vtcong.SheetImporter.Editor
                     GUILayout.Label("DÒNG   ", ui.Caption);
                 }
                 tabsScroll = EditorGUILayout.BeginScrollView(tabsScroll, GUIStyle.none, GUI.skin.verticalScrollbar);
-                if (s.Tabs.Count == 0) GUILayout.Label("   Bấm Tải sheet để lấy\n   danh sách tab.", ui.Hint, GUILayout.Height(34));
+                if (s.Tabs.Count == 0) GUILayout.Label("   Bấm Tải sheet hoặc\n   + Thêm tab.", ui.Hint, GUILayout.Height(34));
                 for (int i = 0; i < s.Tabs.Count; i++) DrawTabItem(s, i);
                 EditorGUILayout.EndScrollView();
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.Space(8);
+                    if (Secondary(new GUIContent("+  Thêm tab", "Tạo tab mới trong tool, sửa xong thì đẩy lên Google"))) AddTab(s);
+                    GUILayout.Space(8);
+                }
                 DrawLegend();
             }
             VLine(GUILayoutUtility.GetLastRect());
@@ -452,7 +458,7 @@ namespace Vtcong.SheetImporter.Editor
                 if (hasTab) DrawTabHeader(s, tab, info);
                 DrawSubTabs(info);
 
-                if (detail == Detail.Data && hasTab) DrawGrid(tab, info, s);
+                if (detail == Detail.Data && hasTab) DrawGrid(s, tab, info);
                 else
                 {
                     detailScroll = EditorGUILayout.BeginScrollView(detailScroll);
@@ -478,7 +484,6 @@ namespace Vtcong.SheetImporter.Editor
                 var pill = GUILayoutUtility.GetRect(new GUIContent(StateText(info.State)), ui.Pill, GUILayout.Width(150), GUILayout.Height(20));
                 Pill(pill, StateText(info.State), StateColor(info.State));
                 GUILayout.FlexibleSpace();
-                if (s.IsLocalOnly(tab) && Primary(new GUIContent("Tạo tab này trên Google", "Tab chỉ có trong tool, bấm để tạo tab cùng tên với toàn bộ nội dung trên Google Sheet"))) CreateRemoteTab(s, tab);
                 var canScript = info.State >= TabState.NoScript;
                 var canAsset = info.State >= TabState.NoAsset;
                 var scriptFirst = info.State == TabState.NoScript || info.State == TabState.Outdated;
@@ -496,8 +501,15 @@ namespace Vtcong.SheetImporter.Editor
             }
             var line = string.IsNullOrEmpty(tab.ClassName) ? "" : $"{tab.ClassName}Data.cs  →  {tab.AssetName}.asset";
             if (!string.IsNullOrEmpty(info.Message)) line += (line.Length > 0 ? "     " : "") + $"<color=#{ColorUtility.ToHtmlStringRGB(StateColor(info.State))}>{info.Message}</color>";
+            if (s.RemoteKnown)
+            {
+                var localOnly = s.IsLocalOnly(tab);
+                line += (line.Length > 0 ? "     " : "") + $"<color=#{ColorUtility.ToHtmlStringRGB(localOnly ? Styles.Orange : Styles.Green)}>{(localOnly ? "chưa có trên Google" : "đã có trên Google")}</color>";
+                if (s.RemoteCheckedAt != null) line += $" (kiểm tra {s.RemoteCheckedAt})";
+            }
             GUILayout.Label("    " + line, ui.Hint);
             GUILayout.Space(4);
+            if (s.IsLocalOnly(tab)) DrawLocalTabBar(s, tab);
         }
 
         // thanh tab con Dữ liệu / Cột / Cấu hình
@@ -522,7 +534,7 @@ namespace Vtcong.SheetImporter.Editor
         }
 
         // bảng dữ liệu toàn sheet, cố định 2 dòng đầu và cột số dòng, chỉ vẽ phần đang thấy
-        void DrawGrid(SheetTab tab, TabInfo info, SheetSource editable = null)
+        void DrawGrid(SheetSource s, SheetTab tab, TabInfo info)
         {
             var area = GUILayoutUtility.GetRect(10, 10, GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
             if (Event.current.type == EventType.Layout) return;
@@ -533,6 +545,9 @@ namespace Vtcong.SheetImporter.Editor
             var bodyRows = Mathf.Max(0, tab.Rows.Count - 2);
             var body = new Rect(area.x + NumberWidth, area.y + headH, area.width - NumberWidth, area.height - headH);
             var content = new Rect(0, 0, Mathf.Max(total, body.width - 16), bodyRows * RowHeight);
+            if (scrollToEnd) gridScroll.x = Mathf.Max(0, total - body.width + 16);
+            scrollToEnd = false;
+            var headerEditable = s.IsLocalOnly(tab);
 
             EditorGUI.DrawRect(new Rect(area.x, area.y, area.width, headH), Styles.Header);
             GUI.BeginClip(new Rect(body.x, area.y, body.width - 14, headH));
@@ -550,6 +565,11 @@ namespace Vtcong.SheetImporter.Editor
                     GUI.Label(new Rect(x, RowHeight * 2, widths[c], RowHeight), new GUIContent(header, col == null ? "cột ghi chú, bỏ qua" : col.Valid ? col.Describe : col.Error), col == null ? ui.CellDim : ui.CellBold);
                     GUI.contentColor = oldColor;
                     EditorGUI.DrawRect(new Rect(x + widths[c] - 1, RowHeight, 1, RowHeight * 2), Styles.GridLine);
+                    if (headerEditable)
+                    {
+                        if (c == 0) GridCellInput(s, tab, new Rect(x, RowHeight, widths[c] - 1, RowHeight), 0, c);
+                        if (tab.Rows.Count > 1) GridCellInput(s, tab, new Rect(x, RowHeight * 2, widths[c] - 1, RowHeight), 1, c);
+                    }
                 }
                 x += widths[c];
             }
@@ -579,12 +599,12 @@ namespace Vtcong.SheetImporter.Editor
                     {
                         var text = row.Get(c);
                         var cell = new Rect(cx, y, widths[c] - 1, RowHeight);
-                        var edit = editable && editable.Edits.Count > 0 ? editable.FindEdit(tab, r + 2, c) : null;
+                        var edit = s.Edits.Count > 0 ? s.FindEdit(tab, r + 2, c) : null;
                         if (edit != null) EditorGUI.DrawRect(cell, new Color(Styles.Yellow.r, Styles.Yellow.g, Styles.Yellow.b, 0.22f));
                         var label = edit != null ? new GUIContent(text, $"Gốc: {edit.Old}") : text.Length > 30 ? new GUIContent(text, text) : new GUIContent(text);
                         GUI.Label(cell, label, skipped ? ui.CellDim : ui.Cell);
                         EditorGUI.DrawRect(new Rect(cx + widths[c] - 1, y, 1, RowHeight), Styles.GridLine);
-                        if (editable) GridCellInput(editable, tab, cell, r + 2, c);
+                        GridCellInput(s, tab, cell, r + 2, c);
                     }
                     cx += widths[c];
                 }
@@ -842,8 +862,11 @@ namespace Vtcong.SheetImporter.Editor
                 EditorUtility.DisplayProgressBar("Sheet Importer", "Đang tải Google Sheet...", 0.5f);
                 var tabs = GoogleSheetClient.LoadAll(s.SpreadsheetId);
                 Undo.RecordObject(s, "Load Sheet");
-                s.Tabs = tabs;
                 s.SetRemoteTabs(tabs.ConvertAll(t => t.Name));
+                KeepLocalTabs(s, tabs);
+                var selected = s.SelectedTab >= 0 && s.SelectedTab < s.Tabs.Count ? tabs.FindIndex(t => t.Name == s.Tabs[s.SelectedTab].Name) : -1;
+                if (selected >= 0) s.SelectedTab = selected;
+                s.Tabs = tabs;
                 s.Edits.Clear();
                 if (issuesSource == s) issues = null;
                 s.LoadedAt = DateTime.Now.ToString("HH:mm dd/MM");

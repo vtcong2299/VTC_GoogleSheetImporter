@@ -48,7 +48,13 @@ Thanh **N o da sua** o cuoi cua so cho chon:
   thanh `.tsv` trong `Library/SheetBackup`, roi ghi cac o da sua. Can share quyen **Editor** cho service account; loi
   thi cac o sua van giu trong tool.
 
-Chi sua duoc o du lieu (tu dong 3), khong sua dong A1 va header.
+Voi tab da co tren Google chi sua duoc o du lieu (tu dong 3), khong sua dong A1 va header.
+
+## Tab chua co tren Google
+
+Tab chi co trong tool hien mau cam kem dau `+`. Chon tab do roi bam **Tao tab nay tren Google**. Tool hoi Google mot lan
+khi chon sheet; neu vua them, xoa hoac doi ten tab tren Google thi bam **Kiem tra Google** de cap nhat. **Tai sheet**
+gap tab khong co tren Google thi hoi giu lai hay bo khoi tool.
 
 ## Kiem tra enum
 
@@ -65,32 +71,17 @@ chon mot cach:
 
 Bam **Ap dung**. Them enum xong cho Unity bien dich roi bam Asset. Cot dropdown tren Google khong tu them ten enum moi.
 
-## Tao sheet moi
+## Tao tab moi
 
-`VTC > Sheet Builder` (hoac nut `+ Tao sheet` trong cua so Sheet Importer):
+1. Bam **+ Them tab** o cuoi cot Tabs. Tab moi chi nam trong tool, co san o A1, cot `n_Id`, `s_Name` va mot dong trong.
+2. Sua **Ten tab**, bam dup vao o A1 (ten class), header hoac o du lieu de sua.
+3. **+ Cot** chon kieu, **+ Cot enum** chon enum co trong project, roi go ten field ngay tren header. **+ Dong** them dong
+   trong. Chon mot o roi bam **Xoa dong** / **Xoa cot** de xoa.
+4. **Tao tab nay tren Google** (can share quyen **Editor** cho service account). Tab tren Google co dinh dang, ghi chu
+   header va dropdown enum.
 
-1. Nhap **Ten sheet** (ten tab) va **O A1** (ten class).
-2. Liet ke field, moi dong mot field. Viet kieu nao cung duoc:
-
-   | Dong | Header sinh ra |
-   |---|---|
-   | `int Id` / `Id int` / `Id: int` / `n_Id` | `n_Id` |
-   | `List<int> Costs` / `int[] Levels` | `li.n_Costs` / `ar.n_Levels` |
-   | `WeaponKind Kind` (enum) | `s_Kind:WeaponKind` |
-   | `Pair<int,string> Reward` | `p<n,s>_Reward` |
-   | `float Damage = 12.5 // sat thuong` | `f_Damage`, gia tri mau 12.5, ghi chu tren header |
-   | `MaxHp` (chi ten) | doan kieu theo ten, hien mau vang de kiem tra lai |
-
-   Hang duoi cung de them nhanh: chon Don/List/Mang, kieu, ten roi **+ Field**. Chon kieu **enum** (cuoi danh sach) thi
-   hien them o ten enum: go tay hoac bam **Chon...** de lay enum trong project.
-
-3. Xem truoc o luoi ben duoi, sua het dong do.
-4. **Tao tren Google Sheet** (can share quyen **Editor** cho service account) hoac **Copy de dan** vao o A1 cua tab trong.
-   Dan tay thi dat cac cot danh sach, vector thanh Format > Number > Plain text truoc, neu khong Google co the doi `1,2`
-   thanh so.
-
-Tool chi them tab moi, khong sua tab dang co. Enum chua co trong project van tao duoc sheet, nhung phai them enum
-truoc khi Generate Script. Cot asset (Sprite, Prefab...) de trong o dong mau.
+Khong day len Google cung dung duoc: Generate Script / Asset chay voi tab trong tool. Sau khi tab da co tren Google thi
+chi sua duoc o du lieu trong tool, them cot hay doi header thi lam tren Google.
 
 ## Ky hieu header
 

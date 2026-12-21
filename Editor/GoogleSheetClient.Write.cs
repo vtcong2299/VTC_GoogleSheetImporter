@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Net.Http;
 using System.Text;
 
@@ -48,7 +47,7 @@ namespace Vtcong.SheetImporter.Editor
         // các lệnh tạo tab, ghi ô, định dạng và dropdown, gửi chung một lượt nên lỗi là không tạo gì
         static List<object> TabRequests(SheetDraft draft, int sheetId)
         {
-            var columns = draft.Fields.Count;
+            var columns = draft.Columns.Count;
             var requests = new List<object>
             {
                 new Json
@@ -58,7 +57,7 @@ namespace Vtcong.SheetImporter.Editor
                         ["properties"] = new Json
                         {
                             ["sheetId"] = sheetId,
-                            ["title"] = draft.TabName,
+                            ["title"] = draft.Tab.Name,
                             ["gridProperties"] = new Json { ["rowCount"] = Math.Max(NewTabRows, draft.Tab.Rows.Count + 100), ["columnCount"] = Math.Max(NewTabColumns, columns), ["frozenRowCount"] = 2 }
                         }
                     }
@@ -84,10 +83,10 @@ namespace Vtcong.SheetImporter.Editor
 
             for (int c = 0; c < columns; c++)
             {
-                var col = draft.Fields[c].Column;
+                var col = draft.Columns[c];
                 var range = new Json { ["sheetId"] = sheetId, ["startRowIndex"] = 2, ["startColumnIndex"] = c, ["endColumnIndex"] = c + 1 };
                 // cột chữ đặt dạng văn bản để Google không tự đổi "1,2" thành số
-                if (!SheetBuilder.IsNumber(col) && !SheetBuilder.IsBool(col))
+                if (!SheetDraft.IsNumber(col) && !SheetDraft.IsBool(col))
                 {
                     requests.Add(new Json
                     {
@@ -122,7 +121,7 @@ namespace Vtcong.SheetImporter.Editor
             return requests;
         }
 
-        // dữ liệu một ô: số và bool ghi đúng kiểu (TextOnly thì luôn ghi chữ), dòng header có màu và ghi chú
+        // dữ liệu một ô: luôn ghi chữ để sheet locale vi_VN không đổi 15.5 thành ngày, dòng header có màu và ghi chú
         static Json Cell(SheetDraft draft, int row, int column)
         {
             var text = draft.Tab.Rows[row].Cells[column] ?? string.Empty;
@@ -136,21 +135,16 @@ namespace Vtcong.SheetImporter.Editor
                     ["backgroundColor"] = new Json { ["red"] = 0.81, ["green"] = 0.89, ["blue"] = 0.95 },
                     ["textFormat"] = new Json { ["bold"] = true }
                 };
-                var note = SheetBuilder.HeaderNote(draft.Fields[column]);
+                var note = SheetDraft.HeaderNote(draft.Columns[column]);
                 if (note != null) cell["note"] = note;
             }
-            if (row < 2 || draft.TextOnly) return cell;
-
-            var col = draft.Fields[column].Column;
-            if (SheetBuilder.IsNumber(col) && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)) cell["userEnteredValue"] = new Json { ["numberValue"] = number };
-            else if (SheetBuilder.IsBool(col) && bool.TryParse(text, out var flag)) cell["userEnteredValue"] = new Json { ["boolValue"] = flag };
             return cell;
         }
 
         // danh sách chọn cho cột bool và enum đơn, null khi không cần; enum Flags gõ tay vì ghép nhiều giá trị
         static List<string> Options(SheetColumn col)
         {
-            if (SheetBuilder.IsBool(col)) return new List<string> { "TRUE", "FALSE" };
+            if (SheetDraft.IsBool(col)) return new List<string> { "TRUE", "FALSE" };
             if (col.Container != SheetContainer.None || col.EnumType == null || col.EnumType.IsDefined(typeof(FlagsAttribute), false)) return null;
             var names = new List<string>(Enum.GetNames(col.EnumType));
             return names.Count > 0 && names.Count <= MaxOptions ? names : null;

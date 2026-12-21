@@ -57,7 +57,7 @@ namespace Vtcong.SheetImporter.Editor
             Card(() =>
             {
                 GUILayout.Label("Share sheet", ui.Section);
-                GUILayout.Label("Mở Google Sheet → <b>Share</b> → thêm email ở trên với quyền <b>Viewer</b> (muốn dùng <b>Tạo sheet</b> thì quyền <b>Editor</b>). Sheet đặt <b>Anyone with the link</b> cũng đọc được mà không cần share.", ui.Body);
+                GUILayout.Label("Mở Google Sheet → <b>Share</b> → thêm email ở trên với quyền <b>Viewer</b> (muốn <b>tạo tab</b> hoặc <b>ghi đè lên Google</b> thì quyền <b>Editor</b>). Sheet đặt <b>Anyone with the link</b> cũng đọc được mà không cần share.", ui.Body);
             });
         }
 
@@ -150,7 +150,7 @@ namespace Vtcong.SheetImporter.Editor
                                 "2. <b>+ Thêm sheet</b>: dán link sheet, chọn thư mục Script và Asset, bấm <b>Tải sheet</b>.\n" +
                                 "3. <b>Generate All Script</b>, chờ Unity biên dịch, rồi <b>Generate All Asset</b>.\n" +
                                 "4. Chỉ sửa số liệu: Tải sheet + Generate All Asset. Thêm hoặc đổi cột: chạy lại cả hai.\n" +
-                                "5. Bảng dữ liệu mới: <b>+ Tạo sheet</b> trên thanh công cụ, nhập tên sheet, ô A1 và danh sách field.", ui.Body);
+                                "5. Bảng dữ liệu mới: <b>+ Thêm tab</b> ở cuối cột Tabs, sửa tên, ô A1, header và dữ liệu trên lưới, rồi <b>Tạo tab này trên Google</b>.", ui.Body);
             });
         }
 

@@ -34,12 +34,9 @@ namespace Vtcong.SheetImporter.Editor
         bool Nav(bool on, GUIContent content, params GUILayoutOption[] options) => GUILayout.Toggle(on, content, ui.Mini, options);
 
         // ô chọn danh sách kèm mũi tên
-        int Dropdown(int index, string[] labels, params GUILayoutOption[] options) => Dropdown(null, index, labels, options);
-
-        // ô chọn danh sách có nhãn phía trước
-        int Dropdown(string label, int index, string[] labels, params GUILayoutOption[] options)
+        int Dropdown(int index, string[] labels, params GUILayoutOption[] options)
         {
-            index = label == null ? EditorGUILayout.Popup(index, labels, ui.Popup, options) : EditorGUILayout.Popup(label, index, labels, ui.Popup, options);
+            index = EditorGUILayout.Popup(index, labels, ui.Popup, options);
             Arrow(GUILayoutUtility.GetLastRect());
             return index;
         }
@@ -175,7 +172,6 @@ namespace Vtcong.SheetImporter.Editor
             public readonly GUIStyle Popup;
             public readonly GUIStyle Toolbar;
             public readonly GUIStyle Field;
-            public readonly GUIStyle Area;
             public readonly GUIStyle Search;
             public readonly GUIStyle Selected;
             public readonly GUIStyle Hovered;
@@ -227,7 +223,6 @@ namespace Vtcong.SheetImporter.Editor
                 Toolbar = new GUIStyle { fixedHeight = 30, padding = new RectOffset(6, 6, 5, 5), normal = { background = Gradient(Pro ? new Color(0.24f, 0.18f, 0.45f) : new Color(0.72f, 0.64f, 0.95f), Pro ? new Color(0.2f, 0.195f, 0.235f) : new Color(0.82f, 0.81f, 0.86f)) } };
 
                 Field = Sunken(new GUIStyle(EditorStyles.textField) { padding = new RectOffset(7, 7, 2, 2) });
-                Area = Sunken(new GUIStyle(EditorStyles.textArea) { padding = new RectOffset(8, 8, 6, 6) });
                 Search = new GUIStyle(Field) { padding = new RectOffset(22, 7, 2, 2) };
                 Title = new GUIStyle(Field) { fontSize = 15, fontStyle = FontStyle.Bold, padding = new RectOffset(8, 8, 2, 2), alignment = TextAnchor.MiddleLeft };
 

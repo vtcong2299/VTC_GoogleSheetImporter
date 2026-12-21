@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.8.0] - 2026-12-21
+
+### Added
+- Nut **+ Them tab** o cuoi cot Tabs: tao tab moi ngay trong tool, sua o A1, header va du lieu tren luoi, roi bam **Tao
+  tab nay tren Google**.
+- Tab chua co tren Google co thanh sua rieng: doi ten tab, them/xoa dong, them/xoa cot (chon kieu hoac enum), xoa tab.
+- Nut **Kiem tra Google** tren thanh sheet: hoi lai Google, bao tab nao chua co tren Google va tab nao chua co trong tool.
+- Dong duoi ten tab ghi ro **da co** / **chua co tren Google** va gio kiem tra gan nhat.
+
+### Changed
+- O sua trong tab chua co tren Google luu thang, khong tinh vao **N o da sua** vi chua co gia tri goc tren Google.
+- Tai sheet giu dung tab dang chon theo ten.
+
+### Removed
+- **Sheet Builder**: menu `VTC > Sheet Builder`, nut **+ Tao sheet** va viec doan kieu tu danh sach field. Dung **+ Them
+  tab** thay the.
+
+### Fixed
+- Tab bi xoa tren Google van bi coi la da co nen khong hien nut **Tao tab nay tren Google**. Tool gio hoi lai Google mot
+  lan cho moi sheet khi chon sheet sau luc mo cua so, khong chi dua vao danh sach da luu.
+- **Tai sheet** xoa mat tab chi co trong tool. Gio hoi giu lai hay bo.
+
 ## [1.7.1] - 2026-12-18
 
 ### Added

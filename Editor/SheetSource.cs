@@ -67,6 +67,7 @@ namespace Vtcong.SheetImporter.Editor
         public List<SheetEdit> Edits = new();
         public List<string> RemoteTabs = new();
         public bool RemoteKnown;
+        [NonSerialized] public string RemoteCheckedAt;
 
         public string Url => $"https://docs.google.com/spreadsheets/d/{SpreadsheetId}/edit";
 
@@ -92,24 +93,30 @@ namespace Vtcong.SheetImporter.Editor
         // tab chỉ có trong tool, chưa có trên Google; chưa biết danh sách Google thì coi như có
         public bool IsLocalOnly(SheetTab tab) => RemoteKnown && !RemoteTabs.Contains(tab.Name);
 
-        // nhớ danh sách tab đang có trên Google
-        public void SetRemoteTabs(List<string> names)
+        // nhớ danh sách tab đang có trên Google, trả true khi khác lần trước
+        public bool SetRemoteTabs(List<string> names)
         {
+            var changed = !RemoteKnown || RemoteTabs.Count != names.Count || RemoteTabs.Exists(n => !names.Contains(n));
             RemoteTabs = new List<string>(names);
             RemoteKnown = true;
+            RemoteCheckedAt = DateTime.Now.ToString("HH:mm dd/MM");
+            return changed;
         }
 
         // ô đã sửa trong tool, null khi chưa sửa
         public SheetEdit FindEdit(SheetTab tab, int row, int column) => Edits.Find(e => e.Tab == tab.Name && e.Row == row && e.Column == column);
 
-        // sửa một ô trong tool, nhớ giá trị gốc; sửa về đúng giá trị gốc thì bỏ ghi nhận
+        // sửa một ô trong tool, nhớ giá trị gốc; sửa về đúng giá trị gốc thì bỏ ghi nhận; tab chưa có trên Google thì không có gốc để nhớ
         public void SetCell(SheetTab tab, int row, int column, string text)
         {
             var cells = tab.Rows[row].Cells;
             while (cells.Count <= column) cells.Add(string.Empty);
             if (cells[column] == text) return;
             var edit = FindEdit(tab, row, column);
-            if (edit == null) Edits.Add(new SheetEdit { Tab = tab.Name, Row = row, Column = column, Old = cells[column] });
+            if (edit == null)
+            {
+                if (!IsLocalOnly(tab)) Edits.Add(new SheetEdit { Tab = tab.Name, Row = row, Column = column, Old = cells[column] });
+            }
             else if (edit.Old == text) Edits.Remove(edit);
             cells[column] = text;
         }
