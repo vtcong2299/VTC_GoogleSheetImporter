@@ -60,10 +60,11 @@ gap tab khong co tren Google thi hoi giu lai hay bo khoi tool.
 
 Tab **Cot** hien cot loi header mau do kem nut **Sua**. Bam de mo khung sua ngay duoi dong do:
 
-- **Cach sua**: chon mot goi y, hoac **Tu go header**. Enum trung ten thi moi enum la mot lua chon kem namespace va
-  assembly, enum cung assembly voi script sinh ra dung dau.
-- **Header**: o sua duoc, dong duoi bao ngay kieu C# doc duoc hoac loi.
-- **Ap dung vao tab**: sua o header trong tool (to vang). Tab da co tren Google thi bam **Ghi de len Google** de luu len
+- Danh sach lua chon: ten enum hoac kieu kem assembly ghi nho, ben phai la so gia tri trong cot doc duoc (vi du `6/6`).
+  Lua chon doc duoc het va hon han cac lua chon khac co **★ khuyen dung** va duoc chon san. Hien 3 lua chon dau, con
+  lai bam **Xem them**.
+- O header ben duoi sua tay duoc, dong duoi bao ngay kieu C# va so gia tri doc duoc.
+- **Ap dung**: sua o header trong tool (to vang). Tab da co tren Google thi bam **Ghi de len Google** de luu len
   sheet that.
 
 Enum trung ca ten day du (nhieu enum khong namespace o cac assembly khac nhau) thi ghi them `@Assembly`, vi du

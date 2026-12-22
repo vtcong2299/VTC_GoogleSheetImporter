@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.8.2] - 2026-12-22
+
+### Changed
+- Khung **Sua** o tab **Cot**: lua chon gon hon (ten enum hoac kieu, assembly ghi nho), hien 3 lua chon dau, con lai sau
+  **Xem them**. Header day du chi nam trong o sua ben duoi.
+- Moi lua chon ghi so gia tri trong cot doc duoc, vi du `6/6`. Lua chon doc duoc het va hon han lua chon sau duoc danh
+  dau **★ khuyen dung** va chon san; cung doc duoc het thi kieu chat hon duoc khuyen dung (int truoc float, string).
+  Khong chac thi khong danh dau.
+- Dong ket qua bao so gia tri doc duoc va canh bao khi chi doc duoc mot phan.
+
 ## [1.8.1] - 2026-12-22
 
 ### Added

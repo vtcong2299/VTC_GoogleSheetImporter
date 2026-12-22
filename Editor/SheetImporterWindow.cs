@@ -679,12 +679,15 @@ namespace Vtcong.SheetImporter.Editor
             }
         }
 
+        const int FixShown = 3;
         SheetTab fixTab;
         int fixColumn = -1;
         int fixPick;
+        bool fixMore;
         string fixText;
-        List<(string Header, string Why)> fixOptions;
-        string[] fixLabels;
+        string fixChecked;
+        (bool ok, string text) fixResult;
+        List<HeaderSuggestion> fixOptions;
 
         // mở hoặc đóng khung sửa của một cột lỗi, tính gợi ý một lần lúc mở; dừng event vì bố cục đổi
         void ToggleFix(SheetSource s, SheetTab tab, TabInfo info, SheetColumn col)
@@ -698,61 +701,86 @@ namespace Vtcong.SheetImporter.Editor
             }
             fixTab = tab;
             fixColumn = col.Index;
-            fixOptions = HeaderFix.Suggest(col, info.Columns, s.Namespace, HeaderFix.ScriptAssembly(s.ScriptFolder));
-            var labels = fixOptions.ConvertAll(o => $"{o.Header}    ({o.Why})".Replace("/", "∕"));
-            labels.Add("Tự gõ header");
-            fixLabels = labels.ToArray();
+            fixMore = false;
+            fixOptions = HeaderFix.Suggest(col, info.Columns, tab, s);
             fixPick = 0;
             fixText = fixOptions.Count > 0 ? fixOptions[0].Header : col.Header;
+            fixChecked = null;
             GUIUtility.ExitGUI();
         }
 
-        // khung sửa dưới dòng lỗi: chọn cách sửa, sửa ô header, xem kết quả đọc lại, áp dụng vào tab
+        // khung sửa dưới dòng lỗi: danh sách cách sửa ngắn gọn có khuyên dùng, ô header sửa tay, kết quả đọc lại, áp dụng
         void DrawFixPanel(SheetSource s, SheetTab tab, TabInfo info, SheetColumn col)
         {
-            const float indent = 48f;
-            const float label = 70f;
-            using (new EditorGUILayout.VerticalScope(ui.Card))
+            const float indent = 44f;
+            using (new EditorGUILayout.HorizontalScope())
             {
-                using (new EditorGUILayout.HorizontalScope())
+                GUILayout.Space(indent);
+                using (new EditorGUILayout.VerticalScope(ui.Card))
                 {
-                    GUILayout.Space(indent);
-                    GUILayout.Label("Cách sửa", GUILayout.Width(label));
-                    var pick = Dropdown(fixPick, fixLabels);
-                    if (pick != fixPick)
+                    var shown = fixMore ? fixOptions.Count : Mathf.Min(FixShown, fixOptions.Count);
+                    for (int k = 0; k < shown; k++) DrawFixOption(k);
+                    if (fixOptions.Count > FixShown && GUILayout.Button(fixMore ? "Thu gọn" : $"Xem thêm {fixOptions.Count - FixShown} lựa chọn", ui.Hint, GUILayout.ExpandWidth(false)))
                     {
-                        fixPick = pick;
-                        if (pick < fixOptions.Count) fixText = fixOptions[pick].Header;
-                        GUI.FocusControl(null);
+                        fixMore = !fixMore;
+                        GUIUtility.ExitGUI();
                     }
-                    GUILayout.Space(10);
-                }
-                using (new EditorGUILayout.HorizontalScope())
-                {
-                    GUILayout.Space(indent);
-                    GUILayout.Label("Header", GUILayout.Width(label));
-                    EditorGUI.BeginChangeCheck();
-                    fixText = EditorGUILayout.TextField(fixText, ui.Field);
-                    if (EditorGUI.EndChangeCheck()) fixPick = fixOptions.FindIndex(o => o.Header == fixText) is var i && i >= 0 ? i : fixOptions.Count;
-                    GUILayout.Space(10);
-                }
-                var (ok, text) = HeaderFix.Check(fixText ?? string.Empty, col.Index, info.Columns, col);
-                using (new EditorGUILayout.HorizontalScope())
-                {
-                    GUILayout.Space(indent + label + 4);
+                    if (fixOptions.Count == 0) GUILayout.Label("  Không đoán được, gõ header đúng vào ô dưới.", ui.Hint);
+                    GUILayout.Space(4);
+
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        EditorGUI.BeginChangeCheck();
+                        fixText = EditorGUILayout.TextField(fixText, ui.Field);
+                        if (EditorGUI.EndChangeCheck()) fixPick = fixOptions.FindIndex(o => o.Header == fixText);
+                        if (Secondary(new GUIContent("Huỷ"), GUILayout.Width(56))) ToggleFix(s, tab, info, col);
+                        if (fixChecked != fixText)
+                        {
+                            fixChecked = fixText;
+                            fixResult = HeaderFix.Check(fixText ?? string.Empty, col.Index, info.Columns, col, tab, s);
+                        }
+                        using (new EditorGUI.DisabledScope(!fixResult.ok))
+                            if (Primary(new GUIContent("Áp dụng", s.IsLocalOnly(tab) ? "Sửa ô header trong tool" : "Sửa ô header trong tool, bấm Ghi đè lên Google để lưu lên sheet"), GUILayout.Width(80))) ApplyHeader(s, tab, col.Index, fixText.Trim());
+                    }
                     var old = GUI.contentColor;
-                    GUI.contentColor = ok ? Styles.Green : Styles.Red;
-                    GUILayout.Label((ok ? "✓ " : "✗ ") + text, ui.Mono);
+                    GUI.contentColor = fixResult.ok ? Styles.Green : Styles.Red;
+                    GUILayout.Label((fixResult.ok ? "✓ " : "✗ ") + fixResult.text, ui.Mono);
                     GUI.contentColor = old;
-                    GUILayout.FlexibleSpace();
-                    if (Secondary(new GUIContent("Huỷ"), GUILayout.Width(60))) ToggleFix(s, tab, info, col);
-                    using (new EditorGUI.DisabledScope(!ok))
-                        if (Primary(new GUIContent("Áp dụng vào tab", s.IsLocalOnly(tab) ? "Sửa ô header trong tool" : "Sửa ô header trong tool, bấm Ghi đè lên Google để lưu lên sheet"))) ApplyHeader(s, tab, col.Index, fixText.Trim());
-                    GUILayout.Space(10);
                 }
-                if (fixOptions.Count == 0) GUILayout.Label(new string(' ', 30) + "Không đoán được, gõ header đúng vào ô trên.", ui.Hint);
+                GUILayout.Space(10);
             }
             GUILayout.Space(4);
+        }
+
+        // một lựa chọn: chấm chọn, nhãn ngắn kèm chú thích nhỏ, nhãn khớp bao nhiêu giá trị ở bên phải
+        void DrawFixOption(int k)
+        {
+            var o = fixOptions[k];
+            var rect = GUILayoutUtility.GetRect(10, RowHeight, GUILayout.ExpandWidth(true));
+            var selected = k == fixPick;
+            RowBack(rect, selected);
+            var dot = new Rect(rect.x + 10, rect.y, 16, rect.height);
+            var oldColor = GUI.contentColor;
+            GUI.contentColor = selected ? Styles.Accent : Styles.Gray;
+            GUI.Label(dot, selected ? "●" : "○", ui.Center);
+            GUI.contentColor = oldColor;
+
+            var tag = o.Total == 0 ? "" : o.Recommended ? $"★ khuyên dùng · {o.Matched}/{o.Total}" : $"{o.Matched}/{o.Total}";
+            var tagWidth = tag.Length == 0 ? 0 : Mathf.Min(ui.Pill.CalcSize(new GUIContent(tag)).x + 14, rect.width * 0.45f);
+            if (tag.Length > 0) Pill(new Rect(rect.xMax - tagWidth - 8, rect.y, tagWidth, rect.height), tag, o.Recommended ? Styles.Green : o.Full ? Styles.Yellow : Styles.Gray, o.Header);
+
+            var labelRect = new Rect(dot.xMax + 4, rect.y, rect.width - tagWidth - 50, rect.height);
+            var labelWidth = Mathf.Min(ui.Mono.CalcSize(new GUIContent(o.Label)).x, labelRect.width);
+            GUI.Label(new Rect(labelRect.x, rect.y, labelWidth, rect.height), new GUIContent(o.Label, o.Header), selected ? ui.MonoBold : ui.Mono);
+            GUI.Label(new Rect(labelRect.x + labelWidth + 6, rect.y, Mathf.Max(0, labelRect.width - labelWidth - 6), rect.height), o.Note, ui.Hint);
+
+            var e = Event.current;
+            if (e.type != EventType.MouseDown || e.button != 0 || !rect.Contains(e.mousePosition)) return;
+            fixPick = k;
+            fixText = o.Header;
+            GUI.FocusControl(null);
+            e.Use();
+            Repaint();
         }
 
         // ghi header mới vào bảng sửa; tab đã có trên Google thì chờ Ghi đè lên Google
