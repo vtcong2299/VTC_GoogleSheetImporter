@@ -32,11 +32,14 @@ namespace Vtcong.SheetImporter.Editor
         // trả tên enum vừa chọn
         protected override void ItemSelected(AdvancedDropdownItem item) => onPick(item.name);
 
+        // tên các assembly có code nằm trong Assets
+        public static HashSet<string> ProjectAssemblies() => new(CompilationPipeline.GetAssemblies(AssembliesType.PlayerWithoutTestAssemblies)
+            .Where(a => a.sourceFiles.Any(f => f.StartsWith("Assets/"))).Select(a => a.name));
+
         // tên ngắn, hoặc kèm namespace khi trùng tên với enum khác
         public static List<string> ProjectEnums()
         {
-            var assemblies = new HashSet<string>(CompilationPipeline.GetAssemblies(AssembliesType.PlayerWithoutTestAssemblies)
-                .Where(a => a.sourceFiles.Any(f => f.StartsWith("Assets/"))).Select(a => a.name));
+            var assemblies = ProjectAssemblies();
             var all = TypeCache.GetTypesDerivedFrom<Enum>().Where(t => !t.IsGenericType).ToList();
             var counts = all.GroupBy(t => t.Name).ToDictionary(g => g.Key, g => g.Count());
             return all.Where(t => t.IsVisible && assemblies.Contains(t.Assembly.GetName().Name))

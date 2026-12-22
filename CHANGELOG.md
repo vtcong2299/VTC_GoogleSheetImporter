@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.8.1] - 2026-12-22
+
+### Added
+- Tab **Cot**: cot loi header co nut **Sua**, mo khung sua ngay duoi dong loi: chon **Cach sua** trong cac goi y hoac
+  **Tu go header**, sua o header, xem ngay ket qua doc lai (kieu C# hoac loi), roi **Ap dung vao tab**.
+- Goi y: enum trung ten thi liet ke tung enum kem namespace va assembly, uu tien enum cung assembly voi script sinh ra;
+  enum khong tim thay thi goi y enum ten gan giong; kieu go sai thi goi y tien to gan nhat; thieu kieu, ten field la hoac
+  trung thi goi y ten hop le. Moi goi y deu doc lai duoc bang importer.
+- Header enum nhan them `@Assembly` de chon enum khi trung ca ten day du, vi du `s_Rarity:RarityType@Assembly-CSharp`.
+- Tab **Du lieu**: sua duoc o A1 va dong header cua moi tab, ke ca tab da co tren Google.
+- Ap dung thi o header duoc sua trong tool (to vang). Tab da co tren Google thi bam **Ghi de len Google** de luu len sheet
+  that.
+
 ## [1.8.0] - 2026-12-21
 
 ### Added

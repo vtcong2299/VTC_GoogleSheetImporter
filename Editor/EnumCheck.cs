@@ -114,7 +114,7 @@ namespace Vtcong.SheetImporter.Editor
         static string Normalize(string s) => Regex.Replace(s.ToLowerInvariant(), @"[\s_\-]", "");
 
         // khoảng cách Levenshtein giữa hai chuỗi
-        static int Distance(string a, string b)
+        internal static int Distance(string a, string b)
         {
             var prev = new int[b.Length + 1];
             var cur = new int[b.Length + 1];

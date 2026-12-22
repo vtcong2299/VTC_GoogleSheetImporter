@@ -119,21 +119,39 @@ namespace Vtcong.SheetImporter.Editor
             return found;
         }
 
-        // tìm enum theo tên ngắn hoặc tên đầy đủ, báo lỗi khi trùng tên
+        // tìm enum theo tên ngắn hoặc tên đầy đủ, thêm @Assembly để chọn khi trùng tên; báo lỗi khi vẫn trùng
         public static Type FindEnum(string name, out string error)
         {
             error = null;
             name = name.Trim();
+            string assembly = null;
+            var at = name.IndexOf('@');
+            if (at >= 0)
+            {
+                assembly = name.Substring(at + 1).Trim();
+                name = name.Substring(0, at).Trim();
+            }
             var matches = new List<Type>();
             foreach (var t in TypeCache.GetTypesDerivedFrom<Enum>())
             {
                 if (t.IsGenericType) continue;
+                if (assembly != null && t.Assembly.GetName().Name != assembly) continue;
                 var full = t.FullName?.Replace('+', '.');
                 if (t.Name == name || full == name) matches.Add(t);
             }
             if (matches.Count == 1) return matches[0];
-            if (matches.Count == 0) error = $"không tìm thấy enum '{name}'";
-            else error = $"có {matches.Count} enum tên '{name}', ghi tên đầy đủ kèm namespace";
+            var where = assembly != null ? $" trong assembly {assembly}" : "";
+            if (matches.Count == 0) error = $"không tìm thấy enum '{name}'{where}";
+            else error = $"có {matches.Count} enum tên '{name}'{where}, bấm Sửa để chọn";
+            return null;
+        }
+
+        // tên ngắn nhất đọc lại đúng enum này: tên ngắn, tên đầy đủ, rồi kèm @Assembly
+        public static string EnumHeaderName(Type type)
+        {
+            var full = type.FullName.Replace('+', '.');
+            foreach (var name in new[] { type.Name, full, $"{full}@{type.Assembly.GetName().Name}" })
+                if (FindEnum(name, out _) == type) return name;
             return null;
         }
 

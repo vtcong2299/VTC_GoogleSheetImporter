@@ -463,7 +463,7 @@ namespace Vtcong.SheetImporter.Editor
                 {
                     detailScroll = EditorGUILayout.BeginScrollView(detailScroll);
                     GUILayout.Space(8);
-                    if (detail == Detail.Columns && hasTab) DrawColumns(tab, info);
+                    if (detail == Detail.Columns && hasTab) DrawColumns(s, tab, info);
                     else if (detail == Detail.Check && hasTab) DrawCheck(s);
                     else DrawConfig(s);
                     GUILayout.Space(8);
@@ -547,7 +547,6 @@ namespace Vtcong.SheetImporter.Editor
             var content = new Rect(0, 0, Mathf.Max(total, body.width - 16), bodyRows * RowHeight);
             if (scrollToEnd) gridScroll.x = Mathf.Max(0, total - body.width + 16);
             scrollToEnd = false;
-            var headerEditable = s.IsLocalOnly(tab);
 
             EditorGUI.DrawRect(new Rect(area.x, area.y, area.width, headH), Styles.Header);
             GUI.BeginClip(new Rect(body.x, area.y, body.width - 14, headH));
@@ -560,16 +559,15 @@ namespace Vtcong.SheetImporter.Editor
                     var col = info.Columns?.Find(k => k.Index == c);
                     var header = tab.Rows.Count > 1 ? tab.Rows[1].Get(c) : string.Empty;
                     GUI.Label(new Rect(x, RowHeight, widths[c], RowHeight), tab.Rows[0].Get(c), ui.CellBold);
+                    var headerEdit = s.Edits.Count > 0 ? s.FindEdit(tab, 1, c) : null;
+                    if (headerEdit != null) EditorGUI.DrawRect(new Rect(x, RowHeight * 2, widths[c] - 1, RowHeight), new Color(Styles.Yellow.r, Styles.Yellow.g, Styles.Yellow.b, 0.22f));
                     var oldColor = GUI.contentColor;
                     if (col != null) GUI.contentColor = col.Valid ? Color.white : Styles.Red;
-                    GUI.Label(new Rect(x, RowHeight * 2, widths[c], RowHeight), new GUIContent(header, col == null ? "cột ghi chú, bỏ qua" : col.Valid ? col.Describe : col.Error), col == null ? ui.CellDim : ui.CellBold);
+                    GUI.Label(new Rect(x, RowHeight * 2, widths[c], RowHeight), new GUIContent(header, (headerEdit != null ? $"Gốc: {headerEdit.Old}\n" : "") + (col == null ? "cột ghi chú, bỏ qua" : col.Valid ? col.Describe : col.Error)), col == null ? ui.CellDim : ui.CellBold);
                     GUI.contentColor = oldColor;
                     EditorGUI.DrawRect(new Rect(x + widths[c] - 1, RowHeight, 1, RowHeight * 2), Styles.GridLine);
-                    if (headerEditable)
-                    {
-                        if (c == 0) GridCellInput(s, tab, new Rect(x, RowHeight, widths[c] - 1, RowHeight), 0, c);
-                        if (tab.Rows.Count > 1) GridCellInput(s, tab, new Rect(x, RowHeight * 2, widths[c] - 1, RowHeight), 1, c);
-                    }
+                    if (c == 0) GridCellInput(s, tab, new Rect(x, RowHeight, widths[c] - 1, RowHeight), 0, c);
+                    if (tab.Rows.Count > 1) GridCellInput(s, tab, new Rect(x, RowHeight * 2, widths[c] - 1, RowHeight), 1, c);
                 }
                 x += widths[c];
             }
@@ -638,7 +636,7 @@ namespace Vtcong.SheetImporter.Editor
         }
 
         // bảng cột: header, kiểu C#, field và giá trị mẫu
-        void DrawColumns(SheetTab tab, TabInfo info)
+        void DrawColumns(SheetSource s, SheetTab tab, TabInfo info)
         {
             if (info.Columns == null)
             {
@@ -666,12 +664,112 @@ namespace Vtcong.SheetImporter.Editor
                 var old = GUI.contentColor;
                 GUI.contentColor = col.Valid ? Styles.Green : Styles.Red;
                 if (col.Valid) GUI.Label(cells[2], col.Describe, ui.Mono);
-                else GUI.Label(new Rect(cells[2].x, cells[2].y, rect.xMax - cells[2].x - 10, cells[2].height), "✗ " + col.Error, ui.Mono);
+                else GUI.Label(new Rect(cells[2].x, cells[2].y, cells[4].x - cells[2].x - 6, cells[2].height), new GUIContent("✗ " + col.Error, col.Error), ui.Mono);
                 GUI.contentColor = old;
-                if (!col.Valid) continue;
+                if (!col.Valid)
+                {
+                    var open = fixTab == tab && fixColumn == col.Index;
+                    var fix = new Rect(cells[4].x, rect.y + 2, Mathf.Min(cells[4].width, 90), rect.height - 4);
+                    if (GUI.Button(fix, new GUIContent(open ? "Đóng ▴" : "Sửa ▾", "Chọn cách sửa hoặc gõ header mới, sửa thẳng vào tab trong tool"), ui.Mini)) ToggleFix(s, tab, info, col);
+                    if (open) DrawFixPanel(s, tab, info, col);
+                    continue;
+                }
                 GUI.Label(cells[3], col.Field, ui.Mono);
                 GUI.Label(cells[4], sample?.Get(col.Index) ?? "", ui.Hint);
             }
+        }
+
+        SheetTab fixTab;
+        int fixColumn = -1;
+        int fixPick;
+        string fixText;
+        List<(string Header, string Why)> fixOptions;
+        string[] fixLabels;
+
+        // mở hoặc đóng khung sửa của một cột lỗi, tính gợi ý một lần lúc mở; dừng event vì bố cục đổi
+        void ToggleFix(SheetSource s, SheetTab tab, TabInfo info, SheetColumn col)
+        {
+            GUI.FocusControl(null);
+            if (fixTab == tab && fixColumn == col.Index)
+            {
+                fixTab = null;
+                fixColumn = -1;
+                GUIUtility.ExitGUI();
+            }
+            fixTab = tab;
+            fixColumn = col.Index;
+            fixOptions = HeaderFix.Suggest(col, info.Columns, s.Namespace, HeaderFix.ScriptAssembly(s.ScriptFolder));
+            var labels = fixOptions.ConvertAll(o => $"{o.Header}    ({o.Why})".Replace("/", "∕"));
+            labels.Add("Tự gõ header");
+            fixLabels = labels.ToArray();
+            fixPick = 0;
+            fixText = fixOptions.Count > 0 ? fixOptions[0].Header : col.Header;
+            GUIUtility.ExitGUI();
+        }
+
+        // khung sửa dưới dòng lỗi: chọn cách sửa, sửa ô header, xem kết quả đọc lại, áp dụng vào tab
+        void DrawFixPanel(SheetSource s, SheetTab tab, TabInfo info, SheetColumn col)
+        {
+            const float indent = 48f;
+            const float label = 70f;
+            using (new EditorGUILayout.VerticalScope(ui.Card))
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.Space(indent);
+                    GUILayout.Label("Cách sửa", GUILayout.Width(label));
+                    var pick = Dropdown(fixPick, fixLabels);
+                    if (pick != fixPick)
+                    {
+                        fixPick = pick;
+                        if (pick < fixOptions.Count) fixText = fixOptions[pick].Header;
+                        GUI.FocusControl(null);
+                    }
+                    GUILayout.Space(10);
+                }
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.Space(indent);
+                    GUILayout.Label("Header", GUILayout.Width(label));
+                    EditorGUI.BeginChangeCheck();
+                    fixText = EditorGUILayout.TextField(fixText, ui.Field);
+                    if (EditorGUI.EndChangeCheck()) fixPick = fixOptions.FindIndex(o => o.Header == fixText) is var i && i >= 0 ? i : fixOptions.Count;
+                    GUILayout.Space(10);
+                }
+                var (ok, text) = HeaderFix.Check(fixText ?? string.Empty, col.Index, info.Columns, col);
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.Space(indent + label + 4);
+                    var old = GUI.contentColor;
+                    GUI.contentColor = ok ? Styles.Green : Styles.Red;
+                    GUILayout.Label((ok ? "✓ " : "✗ ") + text, ui.Mono);
+                    GUI.contentColor = old;
+                    GUILayout.FlexibleSpace();
+                    if (Secondary(new GUIContent("Huỷ"), GUILayout.Width(60))) ToggleFix(s, tab, info, col);
+                    using (new EditorGUI.DisabledScope(!ok))
+                        if (Primary(new GUIContent("Áp dụng vào tab", s.IsLocalOnly(tab) ? "Sửa ô header trong tool" : "Sửa ô header trong tool, bấm Ghi đè lên Google để lưu lên sheet"))) ApplyHeader(s, tab, col.Index, fixText.Trim());
+                    GUILayout.Space(10);
+                }
+                if (fixOptions.Count == 0) GUILayout.Label(new string(' ', 30) + "Không đoán được, gõ header đúng vào ô trên.", ui.Hint);
+            }
+            GUILayout.Space(4);
+        }
+
+        // ghi header mới vào bảng sửa; tab đã có trên Google thì chờ Ghi đè lên Google
+        void ApplyHeader(SheetSource s, SheetTab tab, int column, string header)
+        {
+            Undo.RecordObject(s, "Sửa header");
+            while (tab.Rows.Count < 2) tab.Rows.Add(new SheetRow());
+            s.SetCell(tab, 1, column, header);
+            EditorUtility.SetDirty(s);
+            AssetDatabase.SaveAssetIfDirty(s);
+            infos.Remove(tab);
+            fixTab = null;
+            fixColumn = -1;
+            GUI.FocusControl(null);
+            ShowNotification(new GUIContent(s.IsLocalOnly(tab) ? $"Đã sửa header {SheetGenerator.Letter(column)}" : $"Đã sửa header {SheetGenerator.Letter(column)} trong tool, bấm Ghi đè lên Google để lưu lên sheet"));
+            Repaint();
+            GUIUtility.ExitGUI();
         }
 
         // chia dòng bảng cột thành 5 ô

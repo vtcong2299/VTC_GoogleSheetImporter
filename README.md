@@ -48,13 +48,26 @@ Thanh **N o da sua** o cuoi cua so cho chon:
   thanh `.tsv` trong `Library/SheetBackup`, roi ghi cac o da sua. Can share quyen **Editor** cho service account; loi
   thi cac o sua van giu trong tool.
 
-Voi tab da co tren Google chi sua duoc o du lieu (tu dong 3), khong sua dong A1 va header.
+Moi o deu sua duoc, ke ca o A1 va header; o sua cua tab da co tren Google cho **Ghi de len Google**.
 
 ## Tab chua co tren Google
 
 Tab chi co trong tool hien mau cam kem dau `+`. Chon tab do roi bam **Tao tab nay tren Google**. Tool hoi Google mot lan
 khi chon sheet; neu vua them, xoa hoac doi ten tab tren Google thi bam **Kiem tra Google** de cap nhat. **Tai sheet**
 gap tab khong co tren Google thi hoi giu lai hay bo khoi tool.
+
+## Sua header loi
+
+Tab **Cot** hien cot loi header mau do kem nut **Sua**. Bam de mo khung sua ngay duoi dong do:
+
+- **Cach sua**: chon mot goi y, hoac **Tu go header**. Enum trung ten thi moi enum la mot lua chon kem namespace va
+  assembly, enum cung assembly voi script sinh ra dung dau.
+- **Header**: o sua duoc, dong duoi bao ngay kieu C# doc duoc hoac loi.
+- **Ap dung vao tab**: sua o header trong tool (to vang). Tab da co tren Google thi bam **Ghi de len Google** de luu len
+  sheet that.
+
+Enum trung ca ten day du (nhieu enum khong namespace o cac assembly khac nhau) thi ghi them `@Assembly`, vi du
+`s_Rarity:RarityType@Assembly-CSharp`. Tab **Du lieu** cung sua duoc o A1 va header bang bam dup.
 
 ## Kiem tra enum
 
