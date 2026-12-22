@@ -293,7 +293,7 @@ namespace Vtcong.SheetImporter.Editor
                         AssetDatabase.RenameAsset(AssetDatabase.GetAssetPath(s), newName.Trim());
                         Reload();
                     }
-                    GUILayout.Label(s.Tabs.Count == 0 ? "  Chưa tải dữ liệu" : $"  {s.Tabs.Count} tab · tải lúc {s.LoadedAt}", ui.Hint);
+                    GUILayout.Label(s.Tabs.Count == 0 ? "  Chưa tải dữ liệu" : $"  {s.Tabs.Count} tab · tải lúc {s.LoadedAt}", ui.Hint, GUILayout.MinWidth(0));
                 }
                 GUILayout.FlexibleSpace();
                 var hasId = !string.IsNullOrEmpty(s.SpreadsheetId);
@@ -510,7 +510,8 @@ namespace Vtcong.SheetImporter.Editor
                 line += (line.Length > 0 ? "     " : "") + $"<color=#{ColorUtility.ToHtmlStringRGB(localOnly ? Styles.Orange : Styles.Green)}>{(localOnly ? "chưa có trên Google" : "đã có trên Google")}</color>";
                 if (s.RemoteCheckedAt != null) line += $" (kiểm tra {s.RemoteCheckedAt})";
             }
-            GUILayout.Label("    " + line, ui.Hint);
+            // MinWidth(0): chữ dài bị cắt bớt thay vì đẩy cột rộng ra ngoài cửa sổ và che các nút căn phải
+            GUILayout.Label(new GUIContent("    " + line, line), ui.Hint, GUILayout.MinWidth(0));
             GUILayout.Space(4);
             if (s.IsLocalOnly(tab)) DrawLocalTabBar(s, tab);
         }
@@ -911,8 +912,8 @@ namespace Vtcong.SheetImporter.Editor
         static Color StateColor(TabState state) => state switch
         {
             TabState.Ready => Styles.Green,
-            TabState.NoAsset => Styles.Yellow,
-            TabState.AssetOutdated => Styles.Orange,
+            TabState.NoAsset => Styles.Accent,
+            TabState.AssetOutdated => Styles.Yellow,
             TabState.NoScript => Styles.Blue,
             TabState.Outdated => Styles.Orange,
             TabState.HeaderError => Styles.Red,

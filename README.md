@@ -35,7 +35,7 @@ Share sheet cho email service account (hien trong tab Cai dat) voi quyen Viewer.
 
 Chi doi so lieu: Tai sheet + Generate All Asset. Them hoac doi cot: chay lai ca hai.
 
-Tab co cham cam **asset cu, can sinh lai** khi asset khong con khop du lieu trong tool (sau Tai sheet, sau khi sua o,
+Tab co cham vang **asset cu, can sinh lai** khi asset khong con khop du lieu trong tool (sau Tai sheet, sau khi sua o,
 hoac file asset bi sua ngoai tool); bam **Asset** de sinh lai.
 
 ## Sua o trong tool

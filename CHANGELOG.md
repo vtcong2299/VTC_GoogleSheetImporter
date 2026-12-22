@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.8.5] - 2026-12-22
+
+### Changed
+- Mau trang thai tab: **chua co asset** mau tim, **asset cu, can sinh lai** mau vang.
+
+### Fixed
+- Dong chu duoi ten tab qua dai day cot chi tiet rong hon cua so, che nut **Tai sheet**, **Script**, **Asset** va cac nut
+  o chan. Chu dai gio bi cat bot, re chuot xem du.
+- Kiem tra asset cu so ca object asset dang JSON nen co the bao cu sai vi thong tin phu cua Unity. Gio so tung dong, tung
+  field, va ghi ro cho khac dau tien: dong, field, gia tri trong asset va trong tool.
+
 ## [1.8.4] - 2026-12-22
 
 ### Added

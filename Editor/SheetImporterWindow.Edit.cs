@@ -116,7 +116,7 @@ namespace Vtcong.SheetImporter.Editor
                 GUI.contentColor = Styles.Yellow;
                 var tabs = new HashSet<string>();
                 foreach (var e in s.Edits) tabs.Add(e.Tab);
-                GUILayout.Label(new GUIContent($"✎ {s.Edits.Count} ô đã sửa trong tool · {tabs.Count} tab · chưa ghi lên Google", "Generate Asset dùng luôn dữ liệu đã sửa. Ô sửa tô vàng, rê chuột xem giá trị gốc."), ui.ItemBold, GUILayout.Height(26));
+                GUILayout.Label(new GUIContent($"✎ {s.Edits.Count} ô đã sửa trong tool · {tabs.Count} tab · chưa ghi lên Google", "Generate Asset dùng luôn dữ liệu đã sửa. Ô sửa tô vàng, rê chuột xem giá trị gốc."), ui.ItemBold, GUILayout.Height(26), GUILayout.MinWidth(0));
                 GUI.contentColor = old;
                 GUILayout.FlexibleSpace();
                 if (Secondary(new GUIContent("Huỷ sửa", "Trả mọi ô về giá trị lúc tải")) && EditorUtility.DisplayDialog("Huỷ sửa", $"Trả {s.Edits.Count} ô về giá trị lúc tải?", "Huỷ sửa", "Không"))

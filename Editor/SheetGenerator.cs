@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -203,7 +204,7 @@ namespace Vtcong.SheetImporter.Editor
 
             // chưa có dấu hoặc file asset đổi ngoài tool: dựng thử trong bộ nhớ rồi so nội dung thật
             var errors = new List<string>();
-            var items = BuildItems(source, tab, new SheetParseContext(source), errors, out var holderType, out var listField);
+            var items = BuildItems(source, tab, new SheetParseContext(source), errors, out var holderType, out var listField, out var rows);
             if (items == null)
             {
                 reason = "có ô chưa đọc được, bấm Asset để xem lỗi";
@@ -215,28 +216,67 @@ namespace Vtcong.SheetImporter.Editor
                 reason = "asset khác kiểu class sinh ra";
                 return false;
             }
-            var temp = ScriptableObject.CreateInstance(holderType);
-            bool same;
-            try
-            {
-                temp.name = asset.name;
-                temp.hideFlags = asset.hideFlags;
-                Fill(temp, listField, items);
-                same = EditorJsonUtility.ToJson(temp) == EditorJsonUtility.ToJson(asset);
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(temp);
-            }
-            if (!same)
-            {
-                reason = "nội dung asset khác dữ liệu trong tool";
-                return false;
-            }
+            reason = Difference(listField.GetValue(asset) as IList, items, rows);
+            if (reason != null) return false;
             source.SetAssetStamp(tab.Name, hash, time);
             EditorUtility.SetDirty(source);
             AssetDatabase.SaveAssetIfDirty(source);
             return true;
+        }
+
+        // chỗ khác đầu tiên giữa danh sách trong asset và các dòng dựng từ tab, null khi giống hệt
+        static string Difference(IList inAsset, List<object> items, List<int> rows)
+        {
+            var count = inAsset?.Count ?? 0;
+            if (count != items.Count) return $"asset có {count} dòng, tool có {items.Count} dòng";
+            for (int i = 0; i < items.Count; i++)
+            {
+                var a = inAsset[i];
+                var b = items[i];
+                if (a == null || a.GetType() != b.GetType()) return $"dòng {rows[i] + 1} khác kiểu";
+                foreach (var f in b.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance))
+                {
+                    var x = f.GetValue(a);
+                    var y = f.GetValue(b);
+                    if (!SameValue(x, y)) return $"dòng {rows[i] + 1} field {f.Name}: asset '{Show(x)}', tool '{Show(y)}'";
+                }
+            }
+            return null;
+        }
+
+        // so hai giá trị như Unity lưu: chuỗi null bằng chuỗi rỗng, danh sách null bằng danh sách rỗng, so từng phần tử
+        static bool SameValue(object a, object b)
+        {
+            if (a is string || b is string) return (a as string ?? "") == (b as string ?? "");
+            if (a is IList || b is IList)
+            {
+                var la = a as IList;
+                var lb = b as IList;
+                var na = la?.Count ?? 0;
+                if (na != (lb?.Count ?? 0)) return false;
+                for (int i = 0; i < na; i++)
+                    if (!SameValue(la[i], lb[i])) return false;
+                return true;
+            }
+            if (a is UnityEngine.Object || b is UnityEngine.Object) return a as UnityEngine.Object == b as UnityEngine.Object;
+            if (a == null || b == null) return a == b;
+            if (a.GetType().IsPrimitive || a is Enum || a.GetType().IsValueType && a.GetType().Namespace == "UnityEngine") return a.Equals(b);
+            return JsonUtility.ToJson(a) == JsonUtility.ToJson(b);
+        }
+
+        // giá trị ngắn gọn để hiện trong lý do
+        static string Show(object v)
+        {
+            var text = v switch
+            {
+                null => "",
+                UnityEngine.Object o => o ? o.name : "",
+                string s => s,
+                IList l => string.Join(",", l.Cast<object>().Select(Show)),
+                IFormattable f => f.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+                _ => v.ToString()
+            };
+            return text.Length > 40 ? text.Substring(0, 40) + "…" : text;
         }
 
         // mã băm mọi ô của tab cùng cấu hình ảnh hưởng tới dữ liệu asset
@@ -258,7 +298,7 @@ namespace Vtcong.SheetImporter.Editor
         static ScriptableObject BuildAsset(SheetSource source, SheetTab tab, SheetParseContext context, List<string> errors, out string path)
         {
             path = $"{source.AssetFolder}/{tab.AssetName}.asset";
-            var items = BuildItems(source, tab, context, errors, out var holderType, out var listField);
+            var items = BuildItems(source, tab, context, errors, out var holderType, out var listField, out _);
             if (items == null) return null;
 
             var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
@@ -289,11 +329,12 @@ namespace Vtcong.SheetImporter.Editor
             foreach (var item in items) list.Add(item);
         }
 
-        // dựng các dòng dữ liệu của tab đúng kiểu class sinh ra, null khi có lỗi (ghi vào errors)
-        static List<object> BuildItems(SheetSource source, SheetTab tab, SheetParseContext context, List<string> errors, out Type holderType, out FieldInfo listField)
+        // dựng các dòng dữ liệu của tab đúng kiểu class sinh ra kèm chỉ số dòng trên sheet, null khi có lỗi (ghi vào errors)
+        static List<object> BuildItems(SheetSource source, SheetTab tab, SheetParseContext context, List<string> errors, out Type holderType, out FieldInfo listField, out List<int> rows)
         {
             var cls = tab.ClassName;
             listField = null;
+            rows = new List<int>();
             var rowType = FindClass(source, cls);
             holderType = FindClass(source, cls + "Data");
             if (rowType == null || holderType == null || !typeof(ScriptableObject).IsAssignableFrom(holderType))
@@ -339,6 +380,7 @@ namespace Vtcong.SheetImporter.Editor
                     catch (Exception e) { errors.Add($"ô {Letter(col.Index)}{r + 1} '{cell}' ({col.Header}): {e.Message}"); }
                 }
                 items.Add(item);
+                rows.Add(r);
             }
             return errors.Count > 0 ? null : items;
         }
