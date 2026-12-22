@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.8.3] - 2026-12-22
+
+### Changed
+- Enum trung ten khong con bao loi header neu tool chon duoc: uu tien enum co ten day du dung bang chu tren header (vi
+  du `EnemyType` la enum khong namespace, khong phai `SuperHeroEvolution.EnemyType`), van trung thi chon enum cung
+  assembly voi script sinh ra. Header giu nguyen, khong can them `@Assembly`, Naba van doc duoc.
+- Chi tu chon khi enum do doc duoc het gia tri trong cot va khong enum trung ten nao doc duoc nhieu hon; neu khong, van
+  bao loi va mo khung **Sua** de chon.
+- Tab **Cot**: cot tu chon enum co nhan **tu chon**, bam de xem moi enum trung ten, enum duoc chon va so gia tri khop.
+  Dong duoi ten tab ghi so cot enum tool da tu chon.
+
+### Fixed
+- Enum khong namespace trung ten ngan voi enum co namespace (vi du `EnemyType` va `SuperHeroEvolution.EnemyType`) khong
+  ghi duoc tren header nao, khung **Sua** khong co lua chon cho no.
+
 ## [1.8.2] - 2026-12-22
 
 ### Changed

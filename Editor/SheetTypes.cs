@@ -120,9 +120,15 @@ namespace Vtcong.SheetImporter.Editor
         }
 
         // tìm enum theo tên ngắn hoặc tên đầy đủ, thêm @Assembly để chọn khi trùng tên; báo lỗi khi vẫn trùng
-        public static Type FindEnum(string name, out string error)
+        public static Type FindEnum(string name, out string error) => FindEnum(name, null, out error, out _, out _);
+
+        // như trên, khi trùng tên thì tự chọn: enum có tên đầy đủ đúng bằng chữ trên header, rồi enum nằm trong scriptAssembly;
+        // rivals là mọi enum trùng tên và rule là lý do khi phải tự chọn, null khi không trùng
+        public static Type FindEnum(string name, string scriptAssembly, out string error, out List<Type> rivals, out string rule)
         {
             error = null;
+            rivals = null;
+            rule = null;
             name = name.Trim();
             string assembly = null;
             var at = name.IndexOf('@');
@@ -140,6 +146,26 @@ namespace Vtcong.SheetImporter.Editor
                 if (t.Name == name || full == name) matches.Add(t);
             }
             if (matches.Count == 1) return matches[0];
+            if (matches.Count > 1)
+            {
+                var exact = matches.FindAll(t => t.FullName?.Replace('+', '.') == name);
+                var pool = exact.Count > 0 ? exact : matches;
+                // header đã ghi @Assembly là chọn hẳn, không coi là tự chọn nên không bị kiểm tra lại bằng dữ liệu
+                if (exact.Count == 1)
+                {
+                    if (assembly == null) rivals = matches;
+                    rule = assembly == null ? "đúng tên đầy đủ trên header" : null;
+                    return exact[0];
+                }
+                var inScript = scriptAssembly == null ? null : pool.FindAll(t => t.Assembly.GetName().Name == scriptAssembly);
+                if (inScript?.Count == 1)
+                {
+                    if (assembly != null) return inScript[0];
+                    rivals = matches;
+                    rule = $"cùng assembly với script sinh ra ({scriptAssembly})";
+                    return inScript[0];
+                }
+            }
             var where = assembly != null ? $" trong assembly {assembly}" : "";
             if (matches.Count == 0) error = $"không tìm thấy enum '{name}'{where}";
             else error = $"có {matches.Count} enum tên '{name}'{where}, bấm Sửa để chọn";

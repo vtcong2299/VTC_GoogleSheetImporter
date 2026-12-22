@@ -501,6 +501,8 @@ namespace Vtcong.SheetImporter.Editor
             }
             var line = string.IsNullOrEmpty(tab.ClassName) ? "" : $"{tab.ClassName}Data.cs  →  {tab.AssetName}.asset";
             if (!string.IsNullOrEmpty(info.Message)) line += (line.Length > 0 ? "     " : "") + $"<color=#{ColorUtility.ToHtmlStringRGB(StateColor(info.State))}>{info.Message}</color>";
+            var autoCount = info.Columns?.FindAll(c => c.AutoRule != null).Count ?? 0;
+            if (autoCount > 0) line += (line.Length > 0 ? "     " : "") + $"<color=#{ColorUtility.ToHtmlStringRGB(Styles.Accent)}>{autoCount} cột enum trùng tên, tool đã tự chọn</color>";
             if (s.RemoteKnown)
             {
                 var localOnly = s.IsLocalOnly(tab);
@@ -663,7 +665,8 @@ namespace Vtcong.SheetImporter.Editor
                 GUI.Label(cells[1], col.Header, ui.MonoBold);
                 var old = GUI.contentColor;
                 GUI.contentColor = col.Valid ? Styles.Green : Styles.Red;
-                if (col.Valid) GUI.Label(cells[2], col.Describe, ui.Mono);
+                if (col.Valid && col.AutoRule != null) DrawAutoPick(tab, col, cells[2]);
+                else if (col.Valid) GUI.Label(cells[2], col.Describe, ui.Mono);
                 else GUI.Label(new Rect(cells[2].x, cells[2].y, cells[4].x - cells[2].x - 6, cells[2].height), new GUIContent("✗ " + col.Error, col.Error), ui.Mono);
                 GUI.contentColor = old;
                 if (!col.Valid)
@@ -676,7 +679,58 @@ namespace Vtcong.SheetImporter.Editor
                 }
                 GUI.Label(cells[3], col.Field, ui.Mono);
                 GUI.Label(cells[4], sample?.Get(col.Index) ?? "", ui.Hint);
+                if (col.AutoRule != null && autoOpen.Contains((tab, col.Index))) DrawAutoDetail(col);
             }
+        }
+
+        readonly HashSet<(SheetTab, int)> autoOpen = new();
+
+        // kiểu C# kèm nhãn "tự chọn" cho enum trùng tên, bấm nhãn để xem tool chọn enum nào
+        void DrawAutoPick(SheetTab tab, SheetColumn col, Rect cell)
+        {
+            var open = autoOpen.Contains((tab, col.Index));
+            var tag = open ? "tự chọn ▴" : "tự chọn ▾";
+            var tagWidth = ui.Pill.CalcSize(new GUIContent(tag)).x + 14;
+            var textWidth = Mathf.Min(ui.Mono.CalcSize(new GUIContent(col.Describe)).x, cell.width - tagWidth - 6);
+            GUI.Label(new Rect(cell.x, cell.y, textWidth, cell.height), col.Describe, ui.Mono);
+            var tagRect = new Rect(cell.x + textWidth + 6, cell.y, tagWidth, cell.height);
+            Pill(tagRect, tag, Styles.Accent, $"Có {col.Rivals.Count} enum tên {col.EnumType.Name}, dùng enum {col.AutoRule}");
+            var e = Event.current;
+            if (e.type != EventType.MouseDown || e.button != 0 || !tagRect.Contains(e.mousePosition)) return;
+            if (!autoOpen.Remove((tab, col.Index))) autoOpen.Add((tab, col.Index));
+            e.Use();
+            GUIUtility.ExitGUI();
+        }
+
+        // danh sách mọi enum trùng tên, enum được chọn và số giá trị trong cột mỗi enum đọc được
+        void DrawAutoDetail(SheetColumn col)
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Space(44);
+                using (new EditorGUILayout.VerticalScope(ui.Card))
+                {
+                    GUILayout.Label($"Có <b>{col.Rivals.Count} enum tên {col.EnumType.Name}</b>. Tool dùng enum <b>{col.AutoRule}</b>" + (col.ValueCount == 0 ? ", chưa có dữ liệu để kiểm tra." : ", và enum này đọc được hết giá trị trong cột."), ui.Body);
+                    foreach (var (type, matched) in col.Rivals)
+                    {
+                        var picked = type == col.EnumType;
+                        var where = (string.IsNullOrEmpty(type.Namespace) ? "không namespace" : $"namespace {type.Namespace}") + " · " + type.Assembly.GetName().Name;
+                        var rect = GUILayoutUtility.GetRect(10, 18, GUILayout.ExpandWidth(true));
+                        var old = GUI.contentColor;
+                        GUI.contentColor = picked ? Styles.Green : Styles.Gray;
+                        var label = $"{(picked ? "✓" : "·")}  {type.FullName.Replace('+', '.')}";
+                        var w = Mathf.Min(ui.Mono.CalcSize(new GUIContent(label)).x, rect.width * 0.55f);
+                        GUI.Label(new Rect(rect.x, rect.y, w, rect.height), label, picked ? ui.MonoBold : ui.Mono);
+                        GUI.contentColor = old;
+                        GUI.Label(new Rect(rect.x + w + 8, rect.y, rect.width - w - 90, rect.height), where, ui.Hint);
+                        if (col.ValueCount > 0) Pill(new Rect(rect.xMax - 80, rect.y, 78, rect.height), $"khớp {matched}/{col.ValueCount}", picked ? Styles.Green : Styles.Gray);
+                    }
+                    var other = col.Rivals.Find(r => r.Type != col.EnumType && !string.IsNullOrEmpty(r.Type.Namespace)).Type ?? col.Rivals.Find(r => r.Type != col.EnumType).Type;
+                    GUILayout.Label($"Muốn dùng enum khác thì sửa header thành tên của enum đó, ví dụ s_{col.Field}:{SheetTypes.EnumHeaderName(other) ?? other.FullName}.", ui.Hint);
+                }
+                GUILayout.Space(10);
+            }
+            GUILayout.Space(4);
         }
 
         const int FixShown = 3;
@@ -892,7 +946,7 @@ namespace Vtcong.SheetImporter.Editor
                 info.Message = problem;
                 return info;
             }
-            info.Columns = SheetColumn.ParseRow(tab.Header.Cells);
+            info.Columns = SheetColumn.ParseTab(tab, HeaderFix.ScriptAssembly(s.ScriptFolder));
             var errors = info.Columns.FindAll(c => !c.Valid);
             if (errors.Count > 0 || info.Columns.Count == 0)
             {

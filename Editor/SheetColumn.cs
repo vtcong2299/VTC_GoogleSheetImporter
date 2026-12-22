@@ -22,6 +22,9 @@ namespace Vtcong.SheetImporter.Editor
         public Type EnumType;
         public SheetType PairKey;
         public SheetType PairValue;
+        public string AutoRule;
+        public List<(Type Type, int Matched)> Rivals;
+        public int ValueCount;
 
         public bool Valid => Error == null;
         public bool IsPair => PairKey != null;
@@ -54,8 +57,8 @@ namespace Vtcong.SheetImporter.Editor
 
         public string Describe => Valid ? SheetTypes.CodeName(FieldType) : Error;
 
-        // đọc một ô header, trả null với cột trống hoặc cột ghi chú bắt đầu bằng #
-        public static SheetColumn Parse(string header, int index)
+        // đọc một ô header, trả null với cột trống hoặc cột ghi chú bắt đầu bằng #; scriptAssembly dùng để tự chọn enum trùng tên
+        public static SheetColumn Parse(string header, int index, string scriptAssembly = null)
         {
             header = header?.Trim();
             if (string.IsNullOrEmpty(header) || header.StartsWith("#")) return null;
@@ -81,8 +84,9 @@ namespace Vtcong.SheetImporter.Editor
                 var enumName = namePart.Substring(colon + 1);
                 namePart = namePart.Substring(0, colon).Trim();
                 if (lower != "s" && lower != "e" && lower != "enum") return col.Fail($"kiểu enum phải viết s_{namePart}:{enumName} hoặc e_{namePart}:{enumName}");
-                col.EnumType = SheetTypes.FindEnum(enumName, out var enumError);
+                col.EnumType = SheetTypes.FindEnum(enumName, scriptAssembly, out var enumError, out var rivals, out col.AutoRule);
                 if (enumError != null) return col.Fail(enumError);
+                if (rivals != null) col.Rivals = rivals.ConvertAll(t => (t, 0));
             }
             else if (lower.StartsWith("p<") && lower.EndsWith(">"))
             {
@@ -106,18 +110,54 @@ namespace Vtcong.SheetImporter.Editor
         }
 
         // đọc cả dòng header, báo lỗi field trùng tên
-        public static List<SheetColumn> ParseRow(IReadOnlyList<string> headers)
+        public static List<SheetColumn> ParseRow(IReadOnlyList<string> headers, string scriptAssembly = null)
         {
             var list = new List<SheetColumn>();
             var names = new HashSet<string>();
             for (int i = 0; i < headers.Count; i++)
             {
-                var col = Parse(headers[i], i);
+                var col = Parse(headers[i], i, scriptAssembly);
                 if (col == null) continue;
                 if (col.Valid && !names.Add(col.Field)) col.Fail($"field '{col.Field}' bị trùng");
                 list.Add(col);
             }
             return list;
+        }
+
+        // đọc header của tab, enum trùng tên chỉ được tự chọn khi đọc được hết giá trị trong cột và không enum nào đọc được nhiều hơn
+        public static List<SheetColumn> ParseTab(SheetTab tab, string scriptAssembly)
+        {
+            var columns = ParseRow(tab.Header.Cells, scriptAssembly);
+            foreach (var col in columns)
+            {
+                if (col.Rivals == null || !col.Valid) continue;
+                var values = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                for (int r = 2; r < tab.Rows.Count; r++)
+                {
+                    var row = tab.Rows[r];
+                    if (row.Get(0).TrimStart().StartsWith("#")) continue;
+                    foreach (var part in row.Get(col.Index).Split(EnumCheck.Separators))
+                        if (part.Trim().Length > 0) values.Add(part.Trim());
+                }
+                col.ValueCount = values.Count;
+                var best = 0;
+                var picked = 0;
+                for (int i = 0; i < col.Rivals.Count; i++)
+                {
+                    var matched = 0;
+                    foreach (var v in values)
+                        if (EnumCheck.Matches(col.Rivals[i].Type, v)) matched++;
+                    col.Rivals[i] = (col.Rivals[i].Type, matched);
+                    if (col.Rivals[i].Type == col.EnumType) picked = matched;
+                    else best = Math.Max(best, matched);
+                }
+                if (picked == values.Count && best <= picked) continue;
+                var name = col.EnumType.FullName.Replace('+', '.');
+                col.EnumType = null;
+                col.AutoRule = null;
+                col.Fail($"có {col.Rivals.Count} enum tên '{name.Substring(name.LastIndexOf('.') + 1)}', enum tự chọn ({name}) chỉ đọc được {picked}/{values.Count} giá trị, bấm Sửa để chọn");
+            }
+            return columns;
         }
 
         // đổi nội dung ô thành giá trị đúng kiểu của field

@@ -63,6 +63,12 @@ namespace Vtcong.SheetImporter.Editor
                     foreach (var t in EnumCandidates(enumPart, source.Namespace, ScriptAssembly(source.ScriptFolder)))
                     {
                         var name = SheetTypes.EnumHeaderName(t);
+                        // tên ngắn trùng header đang lỗi (tool đã tự chọn nhưng dữ liệu không khớp) thì ghi kèm @Assembly để chọn hẳn
+                        if (name == enumPart)
+                        {
+                            var pinned = $"{t.FullName.Replace('+', '.')}@{t.Assembly.GetName().Name}";
+                            name = SheetTypes.FindEnum(pinned, out _) == t ? pinned : null;
+                        }
                         if (name == null) continue;
                         var at = name.IndexOf('@');
                         Add(result, $"{container}s_{field}:{name}", at < 0 ? name : name.Substring(0, at), t.Assembly.GetName().Name, 0, col.Index, used);

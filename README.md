@@ -67,7 +67,9 @@ Tab **Cot** hien cot loi header mau do kem nut **Sua**. Bam de mo khung sua ngay
 - **Ap dung**: sua o header trong tool (to vang). Tab da co tren Google thi bam **Ghi de len Google** de luu len
   sheet that.
 
-Enum trung ca ten day du (nhieu enum khong namespace o cac assembly khac nhau) thi ghi them `@Assembly`, vi du
+Enum trung ten thi tool tu chon, khong can sua header: enum co ten day du dung bang chu tren header, roi enum cung
+assembly voi script sinh ra. Tool chi tu chon khi enum do doc duoc het gia tri trong cot va khong enum nao doc duoc nhieu
+hon; cot do co nhan **tu chon** o tab **Cot**. Muon chi dinh han thi ghi ten day du hoac them `@Assembly`, vi du
 `s_Rarity:RarityType@Assembly-CSharp`. Tab **Du lieu** cung sua duoc o A1 va header bang bam dup.
 
 ## Kiem tra enum

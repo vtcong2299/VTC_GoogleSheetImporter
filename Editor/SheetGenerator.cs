@@ -60,7 +60,7 @@ namespace Vtcong.SheetImporter.Editor
             {
                 if (Skip(tab, report)) continue;
                 var errors = new List<string>();
-                var columns = SheetColumn.ParseRow(tab.Header.Cells);
+                var columns = SheetColumn.ParseTab(tab, HeaderFix.ScriptAssembly(source.ScriptFolder));
                 foreach (var col in columns)
                     if (!col.Valid) errors.Add($"cột {Letter(col.Index)} '{col.Header}': {col.Error}");
                 if (columns.Count == 0) errors.Add("dòng 2 chưa có header nào");
@@ -195,7 +195,7 @@ namespace Vtcong.SheetImporter.Editor
                 return null;
             }
 
-            var columns = SheetColumn.ParseRow(tab.Header.Cells);
+            var columns = SheetColumn.ParseTab(tab, HeaderFix.ScriptAssembly(source.ScriptFolder));
             var fields = new Dictionary<SheetColumn, FieldInfo>();
             foreach (var col in columns)
             {

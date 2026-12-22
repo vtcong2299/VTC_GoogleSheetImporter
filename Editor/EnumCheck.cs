@@ -41,7 +41,7 @@ namespace Vtcong.SheetImporter.Editor
     public static class EnumCheck
     {
         static readonly Regex Identifier = new(@"^[A-Za-z_][A-Za-z0-9_]*$");
-        static readonly char[] Separators = { ';', ',', '|' };
+        internal static readonly char[] Separators = { ';', ',', '|' };
 
         // quét mọi tab hợp lệ, trả các giá trị enum không khớp code
         public static List<EnumIssue> Scan(SheetSource source)
@@ -52,7 +52,7 @@ namespace Vtcong.SheetImporter.Editor
             foreach (var tab in source.Tabs)
             {
                 if (tab.Problem != null) continue;
-                foreach (var col in SheetColumn.ParseRow(tab.Header.Cells))
+                foreach (var col in SheetColumn.ParseTab(tab, HeaderFix.ScriptAssembly(source.ScriptFolder)))
                 {
                     if (!col.Valid || col.EnumType == null) continue;
                     for (int r = 2; r < tab.Rows.Count; r++)
@@ -80,7 +80,7 @@ namespace Vtcong.SheetImporter.Editor
         }
 
         // giá trị đọc được bằng tên (không phân biệt hoa thường) hoặc bằng số
-        static bool Matches(Type enumType, string value)
+        internal static bool Matches(Type enumType, string value)
         {
             if (long.TryParse(value, out _)) return true;
             foreach (var name in Enum.GetNames(enumType))
