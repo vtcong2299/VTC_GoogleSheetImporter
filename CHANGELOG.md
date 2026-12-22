@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.8.4] - 2026-12-22
+
+### Added
+- Trang thai tab **asset cu, can sinh lai** (cham cam): asset khong con khop du lieu trong tool, vi du sau **Tai sheet**
+  co du lieu moi, sau khi sua o trong tool, hoac file asset bi sua ngoai tool. Nut **Asset** sang mau chinh khi asset cu
+  hoac chua co.
+- Moi lan Generate Asset luu dau cua tab (ma bam du lieu va thoi diem ghi file asset) vao SheetSource de so nhanh. Asset
+  chua co dau (sinh tu ban cu hoac Naba) hoac file asset doi ngoai tool thi tool dung thu trong bo nho va so noi dung that
+  mot lan.
+
 ## [1.8.3] - 2026-12-22
 
 ### Changed

@@ -20,7 +20,7 @@ namespace Vtcong.SheetImporter.Editor
 
         enum Page { Guide, Settings, Sheet }
         enum Detail { Data, Columns, Config, Check }
-        enum TabState { Skipped, Problem, HeaderError, NoScript, Outdated, NoAsset, Ready }
+        enum TabState { Skipped, Problem, HeaderError, NoScript, Outdated, NoAsset, AssetOutdated, Ready }
 
         sealed class TabInfo
         {
@@ -385,7 +385,7 @@ namespace Vtcong.SheetImporter.Editor
         void DrawLegend()
         {
             GUILayout.Space(4);
-            foreach (var state in new[] { TabState.Ready, TabState.NoAsset, TabState.NoScript, TabState.Outdated, TabState.HeaderError })
+            foreach (var state in new[] { TabState.Ready, TabState.AssetOutdated, TabState.NoAsset, TabState.NoScript, TabState.Outdated, TabState.HeaderError })
             {
                 var r = GUILayoutUtility.GetRect(10, 15, GUILayout.ExpandWidth(true));
                 Dot(new Rect(r.x + 8, r.y, 16, r.height), StateColor(state));
@@ -429,7 +429,7 @@ namespace Vtcong.SheetImporter.Editor
             AddItem(menu, "Generate Asset", canAsset, () => Run(() => SheetGenerator.GenerateAssets(s, new[] { tab }).Show("Generate Asset")));
             menu.AddSeparator("");
             AddItem(menu, "Hiện script", canAsset, () => Ping($"{s.ScriptFolder}/{tab.ClassName}Data.cs"));
-            AddItem(menu, "Hiện asset", info.State == TabState.Ready, () => Ping($"{s.AssetFolder}/{tab.AssetName}.asset"));
+            AddItem(menu, "Hiện asset", info.State >= TabState.AssetOutdated, () => Ping($"{s.AssetFolder}/{tab.AssetName}.asset"));
             AddItem(menu, "Copy tên class", !string.IsNullOrEmpty(tab.ClassName), () => EditorGUIUtility.systemCopyBuffer = tab.ClassName + "Data");
             menu.ShowAsContext();
         }
@@ -495,7 +495,8 @@ namespace Vtcong.SheetImporter.Editor
                 using (new EditorGUI.DisabledScope(!canAsset))
                 {
                     var asset = new GUIContent("Asset", "Generate Asset cho tab này");
-                    if (!scriptFirst && canAsset ? Primary(asset, GUILayout.Width(80)) : Secondary(asset, GUILayout.Width(80))) Run(() => SheetGenerator.GenerateAssets(s, new[] { tab }).Show("Generate Asset"));
+                    var assetFirst = info.State == TabState.NoAsset || info.State == TabState.AssetOutdated;
+                    if (assetFirst ? Primary(asset, GUILayout.Width(80)) : Secondary(asset, GUILayout.Width(80))) Run(() => SheetGenerator.GenerateAssets(s, new[] { tab }).Show("Generate Asset"));
                 }
                 GUILayout.Space(10);
             }
@@ -911,6 +912,7 @@ namespace Vtcong.SheetImporter.Editor
         {
             TabState.Ready => Styles.Green,
             TabState.NoAsset => Styles.Yellow,
+            TabState.AssetOutdated => Styles.Orange,
             TabState.NoScript => Styles.Blue,
             TabState.Outdated => Styles.Orange,
             TabState.HeaderError => Styles.Red,
@@ -923,6 +925,7 @@ namespace Vtcong.SheetImporter.Editor
         {
             TabState.Ready => "đã sinh",
             TabState.NoAsset => "chưa có asset",
+            TabState.AssetOutdated => "asset cũ, cần sinh lại",
             TabState.NoScript => "chưa có script",
             TabState.Outdated => "script cũ, cần sinh lại",
             TabState.HeaderError => "lỗi header",
@@ -971,9 +974,9 @@ namespace Vtcong.SheetImporter.Editor
                 info.Message = $"Class chưa khớp cột {col.Header}, bấm Script";
                 return info;
             }
-            var exists = AssetDatabase.LoadAssetAtPath<ScriptableObject>($"{s.AssetFolder}/{tab.AssetName}.asset");
-            info.State = exists ? TabState.Ready : TabState.NoAsset;
-            info.Message = exists ? null : "Bấm Asset để đổ dữ liệu";
+            var upToDate = SheetGenerator.AssetUpToDate(s, tab, out var reason);
+            info.State = upToDate == null ? TabState.NoAsset : upToDate.Value ? TabState.Ready : TabState.AssetOutdated;
+            info.Message = upToDate == null ? "Bấm Asset để đổ dữ liệu" : upToDate.Value ? null : $"Asset cũ: {reason}, bấm Asset";
             return info;
         }
 

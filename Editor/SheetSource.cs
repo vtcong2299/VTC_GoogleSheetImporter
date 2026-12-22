@@ -38,6 +38,15 @@ namespace Vtcong.SheetImporter.Editor
         }
     }
 
+    // dấu của lần Generate Asset gần nhất: mã băm dữ liệu tab và thời điểm ghi file asset
+    [Serializable]
+    public class AssetStamp
+    {
+        public string Tab;
+        public string Hash;
+        public long AssetTime;
+    }
+
     // một ô đã sửa trong tool, giữ giá trị lúc tải để huỷ hoặc so với Google trước khi ghi đè
     [Serializable]
     public class SheetEdit
@@ -67,6 +76,7 @@ namespace Vtcong.SheetImporter.Editor
         public List<SheetEdit> Edits = new();
         public List<string> RemoteTabs = new();
         public bool RemoteKnown;
+        public List<AssetStamp> AssetStamps = new();
         [NonSerialized] public string RemoteCheckedAt;
 
         public string Url => $"https://docs.google.com/spreadsheets/d/{SpreadsheetId}/edit";
@@ -101,6 +111,13 @@ namespace Vtcong.SheetImporter.Editor
             RemoteKnown = true;
             RemoteCheckedAt = DateTime.Now.ToString("HH:mm dd/MM");
             return changed;
+        }
+
+        // ghi dấu asset của một tab, thay dấu cũ cùng tên
+        public void SetAssetStamp(string tab, string hash, long assetTime)
+        {
+            AssetStamps.RemoveAll(x => x.Tab == tab);
+            AssetStamps.Add(new AssetStamp { Tab = tab, Hash = hash, AssetTime = assetTime });
         }
 
         // ô đã sửa trong tool, null khi chưa sửa

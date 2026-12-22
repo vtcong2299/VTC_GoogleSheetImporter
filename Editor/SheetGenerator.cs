@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
@@ -118,6 +119,7 @@ namespace Vtcong.SheetImporter.Editor
             }
 
             var context = new SheetParseContext(source);
+            var done = new List<(SheetTab tab, string path)>();
             foreach (var tab in tabs)
             {
                 if (Skip(tab, report)) continue;
@@ -131,9 +133,16 @@ namespace Vtcong.SheetImporter.Editor
                 report.Add($"✅ {tab.Name}: {path}");
                 report.Done++;
                 EditorUtility.SetDirty(asset);
+                done.Add((tab, path));
             }
             foreach (var w in context.Warnings) report.Add("⚠️ " + w);
             AssetDatabase.SaveAssets();
+            foreach (var (tab, path) in done) source.SetAssetStamp(tab.Name, DataHash(source, tab), File.GetLastWriteTimeUtc(path).Ticks);
+            if (done.Count > 0)
+            {
+                EditorUtility.SetDirty(source);
+                AssetDatabase.SaveAssetIfDirty(source);
+            }
             return report;
         }
 
@@ -176,19 +185,123 @@ namespace Vtcong.SheetImporter.Editor
             return sb.ToString();
         }
 
+        // asset có khớp dữ liệu hiện tại của tab không, null khi chưa có asset; reason là lý do khi asset cũ
+        public static bool? AssetUpToDate(SheetSource source, SheetTab tab, out string reason)
+        {
+            reason = null;
+            var path = $"{source.AssetFolder}/{tab.AssetName}.asset";
+            if (!File.Exists(path)) return null;
+            var hash = DataHash(source, tab);
+            var time = File.GetLastWriteTimeUtc(path).Ticks;
+            var stamp = source.AssetStamps.Find(x => x.Tab == tab.Name);
+            if (stamp != null && stamp.AssetTime == time)
+            {
+                if (stamp.Hash == hash) return true;
+                reason = "dữ liệu đã đổi sau lần Generate Asset";
+                return false;
+            }
+
+            // chưa có dấu hoặc file asset đổi ngoài tool: dựng thử trong bộ nhớ rồi so nội dung thật
+            var errors = new List<string>();
+            var items = BuildItems(source, tab, new SheetParseContext(source), errors, out var holderType, out var listField);
+            if (items == null)
+            {
+                reason = "có ô chưa đọc được, bấm Asset để xem lỗi";
+                return false;
+            }
+            var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
+            if (!asset || asset.GetType() != holderType)
+            {
+                reason = "asset khác kiểu class sinh ra";
+                return false;
+            }
+            var temp = ScriptableObject.CreateInstance(holderType);
+            bool same;
+            try
+            {
+                temp.name = asset.name;
+                temp.hideFlags = asset.hideFlags;
+                Fill(temp, listField, items);
+                same = EditorJsonUtility.ToJson(temp) == EditorJsonUtility.ToJson(asset);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(temp);
+            }
+            if (!same)
+            {
+                reason = "nội dung asset khác dữ liệu trong tool";
+                return false;
+            }
+            source.SetAssetStamp(tab.Name, hash, time);
+            EditorUtility.SetDirty(source);
+            AssetDatabase.SaveAssetIfDirty(source);
+            return true;
+        }
+
+        // mã băm mọi ô của tab cùng cấu hình ảnh hưởng tới dữ liệu asset
+        static string DataHash(SheetSource source, SheetTab tab)
+        {
+            var sb = new StringBuilder();
+            sb.Append(source.FillEmptyFromAbove).Append('\u0002').Append(source.SpriteFolder).Append('\u0002').Append(source.PrefabFolder)
+                .Append('\u0002').Append(source.SearchFolder).Append('\u0002').Append(source.DefaultSprite ? AssetDatabase.GetAssetPath(source.DefaultSprite) : "").Append('\u0003');
+            foreach (var row in tab.Rows)
+            {
+                foreach (var cell in row.Cells) sb.Append(cell).Append('\u0001');
+                sb.Append('\u0002');
+            }
+            using var md5 = MD5.Create();
+            return BitConverter.ToString(md5.ComputeHash(Encoding.UTF8.GetBytes(sb.ToString()))).Replace("-", "");
+        }
+
         // đổ dữ liệu của tab vào asset, lỗi ghi vào errors
         static ScriptableObject BuildAsset(SheetSource source, SheetTab tab, SheetParseContext context, List<string> errors, out string path)
         {
-            var cls = tab.ClassName;
             path = $"{source.AssetFolder}/{tab.AssetName}.asset";
+            var items = BuildItems(source, tab, context, errors, out var holderType, out var listField);
+            if (items == null) return null;
+
+            var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
+            if (asset && asset.GetType() != holderType)
+            {
+                errors.Add($"{path} đang là {asset.GetType().Name}, không phải {holderType.Name}; xoá hoặc đổi tên file cũ");
+                return null;
+            }
+            if (!asset)
+            {
+                asset = ScriptableObject.CreateInstance(holderType);
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            Fill(asset, listField, items);
+            return asset;
+        }
+
+        // thay danh sách dòng của asset bằng items
+        static void Fill(ScriptableObject asset, FieldInfo listField, List<object> items)
+        {
+            var list = listField.GetValue(asset) as IList;
+            if (list == null)
+            {
+                list = (IList)Activator.CreateInstance(listField.FieldType);
+                listField.SetValue(asset, list);
+            }
+            list.Clear();
+            foreach (var item in items) list.Add(item);
+        }
+
+        // dựng các dòng dữ liệu của tab đúng kiểu class sinh ra, null khi có lỗi (ghi vào errors)
+        static List<object> BuildItems(SheetSource source, SheetTab tab, SheetParseContext context, List<string> errors, out Type holderType, out FieldInfo listField)
+        {
+            var cls = tab.ClassName;
+            listField = null;
             var rowType = FindClass(source, cls);
-            var holderType = FindClass(source, cls + "Data");
+            holderType = FindClass(source, cls + "Data");
             if (rowType == null || holderType == null || !typeof(ScriptableObject).IsAssignableFrom(holderType))
             {
                 errors.Add($"chưa có class {cls} / {cls}Data, bấm Generate Script và chờ Unity biên dịch xong");
                 return null;
             }
-            var listField = holderType.GetField(ListField(cls)) ?? FindListField(holderType, rowType);
+            listField = holderType.GetField(ListField(cls)) ?? FindListField(holderType, rowType);
             if (listField == null)
             {
                 errors.Add($"{cls}Data không có field List<{cls}>");
@@ -227,28 +340,7 @@ namespace Vtcong.SheetImporter.Editor
                 }
                 items.Add(item);
             }
-            if (errors.Count > 0) return null;
-
-            var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
-            if (asset && asset.GetType() != holderType)
-            {
-                errors.Add($"{path} đang là {asset.GetType().Name}, không phải {holderType.Name}; xoá hoặc đổi tên file cũ");
-                return null;
-            }
-            if (!asset)
-            {
-                asset = ScriptableObject.CreateInstance(holderType);
-                AssetDatabase.CreateAsset(asset, path);
-            }
-            var list = listField.GetValue(asset) as IList;
-            if (list == null)
-            {
-                list = (IList)Activator.CreateInstance(listField.FieldType);
-                listField.SetValue(asset, list);
-            }
-            list.Clear();
-            foreach (var item in items) list.Add(item);
-            return asset;
+            return errors.Count > 0 ? null : items;
         }
 
         // tìm class sinh ra, ưu tiên đúng namespace đã cấu hình
