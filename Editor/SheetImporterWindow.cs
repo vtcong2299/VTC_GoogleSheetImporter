@@ -29,6 +29,7 @@ namespace Vtcong.SheetImporter.Editor
             public int DataRows;
             public List<SheetColumn> Columns;
             public float[] Widths;
+            public AssetDiff Diff;
         }
 
         readonly List<SheetSource> sources = new();
@@ -534,7 +535,10 @@ namespace Vtcong.SheetImporter.Editor
                 if (detail == value) EditorGUI.DrawRect(new Rect(r.x + 6, r.yMax - 2, r.width - 12, 2), Styles.Accent);
                 x += w + 4;
             }
-            if (detail == Detail.Data && info != null && !Narrow) GUI.Label(new Rect(x + 8, rect.y, rect.xMax - x - 20, rect.height - 1), "Bấm đúp hoặc Enter để sửa ô", ui.Hint);
+            if (detail != Detail.Data || info == null) return;
+            var hint = new Rect(x + 8, rect.y, Mathf.Max(0, rect.xMax - x - 20), rect.height - 1);
+            if (info.Diff != null) GUI.Label(hint, new GUIContent($"<color=#{ColorUtility.ToHtmlStringRGB(Styles.Yellow)}>{info.Diff.Summary}</color> · giá trị asset → giá trị mới", "So với asset đã sinh. Ô đổi có viền vàng, dòng mới nền xanh. Bấm Asset để cập nhật."), ui.Hint);
+            else if (!Narrow) GUI.Label(hint, "Bấm đúp hoặc Enter để sửa ô", ui.Hint);
         }
 
         // bảng dữ liệu toàn sheet, cố định 2 dòng đầu và cột số dòng, chỉ vẽ phần đang thấy
@@ -587,6 +591,7 @@ namespace Vtcong.SheetImporter.Editor
             for (int r = first; r < last; r++) GUI.Label(new Rect(0, r * RowHeight - gridScroll.y, NumberWidth, RowHeight), (r + 3).ToString(), ui.Center);
             GUI.EndClip();
 
+            var fade = info.Diff != null ? DiffFade(tab) : 0f;
             gridScroll = GUI.BeginScrollView(body, gridScroll, content);
             for (int r = first; r < last; r++)
             {
@@ -594,6 +599,7 @@ namespace Vtcong.SheetImporter.Editor
                 var y = r * RowHeight;
                 var skipped = row.Get(0).TrimStart().StartsWith("#");
                 if (r % 2 == 1) EditorGUI.DrawRect(new Rect(0, y, content.width, RowHeight), Styles.Stripe);
+                if (info.Diff != null && info.Diff.NewRows.Contains(r + 2)) EditorGUI.DrawRect(new Rect(0, y, content.width, RowHeight), new Color(Styles.Green.r, Styles.Green.g, Styles.Green.b, 0.14f * fade));
                 var cx = 0f;
                 for (int c = 0; c < widths.Length; c++)
                 {
@@ -603,8 +609,11 @@ namespace Vtcong.SheetImporter.Editor
                         var cell = new Rect(cx, y, widths[c] - 1, RowHeight);
                         var edit = s.Edits.Count > 0 ? s.FindEdit(tab, r + 2, c) : null;
                         if (edit != null) EditorGUI.DrawRect(cell, new Color(Styles.Yellow.r, Styles.Yellow.g, Styles.Yellow.b, 0.22f));
+                        (string Old, string New) change = default;
+                        var changed = info.Diff != null && info.Diff.Cells.TryGetValue((r + 2, c), out change);
                         var label = edit != null ? new GUIContent(text, $"Gốc: {edit.Old}") : text.Length > 30 ? new GUIContent(text, text) : new GUIContent(text);
-                        GUI.Label(cell, label, skipped ? ui.CellDim : ui.Cell);
+                        if (changed) DrawChange(cell, change.Old, string.IsNullOrWhiteSpace(text) ? change.New : text, edit?.Old, fade);
+                        else GUI.Label(cell, label, skipped ? ui.CellDim : ui.Cell);
                         EditorGUI.DrawRect(new Rect(cx + widths[c] - 1, y, 1, RowHeight), Styles.GridLine);
                         GridCellInput(s, tab, cell, r + 2, c);
                     }
@@ -615,6 +624,44 @@ namespace Vtcong.SheetImporter.Editor
             if (bodyRows == 0) GUI.Label(new Rect(8, 8, 300, 20), "Tab chưa có dòng dữ liệu nào.", ui.Hint);
             GUI.EndScrollView();
         }
+
+        const double DiffFadeTime = 0.3;
+        readonly Dictionary<SheetTab, double> diffShownAt = new();
+
+        // độ hiện 0..1 của các ô đổi, chạy một lần khi tab lần đầu hiện ô đổi sau Tải sheet
+        float DiffFade(SheetTab tab)
+        {
+            var now = EditorApplication.timeSinceStartup;
+            if (!diffShownAt.TryGetValue(tab, out var start)) diffShownAt[tab] = start = now;
+            var t = Mathf.Clamp01((float)((now - start) / DiffFadeTime));
+            if (t < 1f) Repaint();
+            return 1f - (1f - t) * (1f - t) * (1f - t);
+        }
+
+        // ô khác asset: viền vàng, giá trị trong asset gạch ngang rồi mũi tên và giá trị mới
+        void DrawChange(Rect cell, string old, string now, string loaded, float fade)
+        {
+            Outline(cell, Styles.Yellow);
+            if (string.IsNullOrEmpty(old)) old = "trống";
+            if (string.IsNullOrWhiteSpace(now)) now = "trống";
+            var tooltip = $"Asset: {old}\nTrong tool: {now}" + (loaded != null ? $"\nLúc tải: {loaded}" : "");
+            var oldWidth = Mathf.Min(ui.CellDim.CalcSize(new GUIContent(old)).x, cell.width * 0.5f);
+            var shift = -6f * (1f - fade);
+            var color = GUI.color;
+            GUI.color = new Color(color.r, color.g, color.b, color.a * fade);
+            GUI.Label(new Rect(cell.x + shift, cell.y, oldWidth, cell.height), old, ui.CellDim);
+            EditorGUI.DrawRect(new Rect(cell.x + shift + 5, cell.y + cell.height / 2, oldWidth - 8, 1), Styles.Gray);
+            GUI.color = color;
+            var content = GUI.contentColor;
+            GUI.contentColor = Styles.Gray;
+            GUI.Label(new Rect(cell.x + oldWidth, cell.y, DiffArrowWidth, cell.height), "→", ui.Center);
+            GUI.contentColor = Styles.Yellow;
+            GUI.Label(new Rect(cell.x + oldWidth + DiffArrowWidth, cell.y, Mathf.Max(0, cell.width - oldWidth - DiffArrowWidth), cell.height), now, ui.CellBold);
+            GUI.contentColor = content;
+            GUI.Label(cell, new GUIContent(string.Empty, tooltip), GUIStyle.none);
+        }
+
+        const float DiffArrowWidth = 14f;
 
         // độ rộng từng cột theo nội dung, cache theo tab
         float[] Widths(SheetTab tab, TabInfo info)
@@ -635,6 +682,19 @@ namespace Vtcong.SheetImporter.Editor
                 }
                 widths[c] = Mathf.Min(w, 260f);
             }
+            // cột có ô đổi cần chỗ cho cả giá trị trong asset lẫn giá trị mới
+            if (info.Diff != null)
+                foreach (var pair in info.Diff.Cells)
+                {
+                    var c = pair.Key.column;
+                    if (c >= cols) continue;
+                    probe.text = string.IsNullOrEmpty(pair.Value.Old) ? "trống" : pair.Value.Old;
+                    var w = ui.CellDim.CalcSize(probe).x;
+                    probe.text = string.IsNullOrEmpty(pair.Value.New) ? "trống" : pair.Value.New;
+                    // giá trị cũ chỉ được chiếm nửa ô nên ô phải rộng ít nhất gấp đôi giá trị cũ
+                    w = Mathf.Max(w * 2f, w + DiffArrowWidth + ui.CellBold.CalcSize(probe).x) + 8;
+                    widths[c] = Mathf.Max(widths[c], Mathf.Min(w, 380f));
+                }
             info.Widths = widths;
             return widths;
         }
@@ -975,7 +1035,7 @@ namespace Vtcong.SheetImporter.Editor
                 info.Message = $"Class chưa khớp cột {col.Header}, bấm Script";
                 return info;
             }
-            var upToDate = SheetGenerator.AssetUpToDate(s, tab, out var reason);
+            var upToDate = SheetGenerator.AssetUpToDate(s, tab, out var reason, out info.Diff);
             info.State = upToDate == null ? TabState.NoAsset : upToDate.Value ? TabState.Ready : TabState.AssetOutdated;
             info.Message = upToDate == null ? "Bấm Asset để đổ dữ liệu" : upToDate.Value ? null : $"Asset cũ: {reason}, bấm Asset";
             return info;
@@ -1051,6 +1111,7 @@ namespace Vtcong.SheetImporter.Editor
                 var selected = s.SelectedTab >= 0 && s.SelectedTab < s.Tabs.Count ? tabs.FindIndex(t => t.Name == s.Tabs[s.SelectedTab].Name) : -1;
                 if (selected >= 0) s.SelectedTab = selected;
                 s.Tabs = tabs;
+                diffShownAt.Clear();
                 s.Edits.Clear();
                 if (issuesSource == s) issues = null;
                 s.LoadedAt = DateTime.Now.ToString("HH:mm dd/MM");

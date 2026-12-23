@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.8.6] - 2026-12-23
+
+### Added
+- Tab **Du lieu** cua tab co asset cu: o khac asset co vien vang va hien gia tri trong asset (gach ngang) → gia tri moi;
+  dong moi nen xanh. Dong tab con ghi so o doi, dong moi, dong da xoa. Dong duoc ghep theo cot dau tien nen chen hoac
+  xoa dong o giua khong lam cac dong khac bi to nham.
+
+### Fixed
+- Chi doi cot ghi chu hoac dong `#` khong con bi bao asset cu, vi tool so noi dung that khi du lieu tab doi.
+
 ## [1.8.5] - 2026-12-22
 
 ### Changed
