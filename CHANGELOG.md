@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.9.0] - 2026-12-28
+
+### Added
+- Tim trong bang giong Google Sheet: **Ctrl+F** (hoac nut **Tim**) o tab **Du lieu**. O khop to xanh, co so thu tu / tong so,
+  Enter toi o sau, Shift+Enter ve o truoc, Esc dong. Tim ca dong ten class va header, khong phan biet hoa thuong.
+
 ## [1.8.6] - 2026-12-23
 
 ### Added

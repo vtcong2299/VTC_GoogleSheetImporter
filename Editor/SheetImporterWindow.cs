@@ -94,6 +94,7 @@ namespace Vtcong.SheetImporter.Editor
         {
             ui ??= new Styles();
             if (Event.current.type == EventType.MouseMove) Repaint();
+            HandleFindKeys();
             DrawToolbar();
             using (new EditorGUILayout.HorizontalScope(GUILayout.ExpandHeight(true)))
             {
@@ -459,7 +460,11 @@ namespace Vtcong.SheetImporter.Editor
                 if (hasTab) DrawTabHeader(s, tab, info);
                 DrawSubTabs(info);
 
-                if (detail == Detail.Data && hasTab) DrawGrid(s, tab, info);
+                if (detail == Detail.Data && hasTab)
+                {
+                    DrawFindBar(tab, info);
+                    DrawGrid(s, tab, info);
+                }
                 else
                 {
                     detailScroll = EditorGUILayout.BeginScrollView(detailScroll);
@@ -536,7 +541,9 @@ namespace Vtcong.SheetImporter.Editor
                 x += w + 4;
             }
             if (detail != Detail.Data || info == null) return;
-            var hint = new Rect(x + 8, rect.y, Mathf.Max(0, rect.xMax - x - 20), rect.height - 1);
+            var find = new Rect(rect.xMax - 60, rect.y + 3, 50, 18);
+            if (GUI.Button(find, new GUIContent("Tìm", "Tìm trong bảng của tab này (Ctrl+F)"), ui.Mini)) OpenFind();
+            var hint = new Rect(x + 8, rect.y, Mathf.Max(0, find.x - x - 16), rect.height - 1);
             if (info.Diff != null) GUI.Label(hint, new GUIContent($"<color=#{ColorUtility.ToHtmlStringRGB(Styles.Yellow)}>{info.Diff.Summary}</color> · giá trị asset → giá trị mới", "So với asset đã sinh. Ô đổi có viền vàng, dòng mới nền xanh. Bấm Asset để cập nhật."), ui.Hint);
             else if (!Narrow) GUI.Label(hint, "Bấm đúp hoặc Enter để sửa ô", ui.Hint);
         }
@@ -555,6 +562,7 @@ namespace Vtcong.SheetImporter.Editor
             var content = new Rect(0, 0, Mathf.Max(total, body.width - 16), bodyRows * RowHeight);
             if (scrollToEnd) gridScroll.x = Mathf.Max(0, total - body.width + 16);
             scrollToEnd = false;
+            ScrollToSelected(tab, widths, body);
 
             EditorGUI.DrawRect(new Rect(area.x, area.y, area.width, headH), Styles.Header);
             GUI.BeginClip(new Rect(body.x, area.y, body.width - 14, headH));
@@ -566,9 +574,11 @@ namespace Vtcong.SheetImporter.Editor
                     GUI.Label(new Rect(x, 0, widths[c], RowHeight), SheetGenerator.Letter(c), ui.Center);
                     var col = info.Columns?.Find(k => k.Index == c);
                     var header = tab.Rows.Count > 1 ? tab.Rows[1].Get(c) : string.Empty;
+                    DrawFindHit(tab, new Rect(x, RowHeight, widths[c] - 1, RowHeight), 0, c);
                     GUI.Label(new Rect(x, RowHeight, widths[c], RowHeight), tab.Rows[0].Get(c), ui.CellBold);
                     var headerEdit = s.Edits.Count > 0 ? s.FindEdit(tab, 1, c) : null;
                     if (headerEdit != null) EditorGUI.DrawRect(new Rect(x, RowHeight * 2, widths[c] - 1, RowHeight), new Color(Styles.Yellow.r, Styles.Yellow.g, Styles.Yellow.b, 0.22f));
+                    DrawFindHit(tab, new Rect(x, RowHeight * 2, widths[c] - 1, RowHeight), 1, c);
                     var oldColor = GUI.contentColor;
                     if (col != null) GUI.contentColor = col.Valid ? Color.white : Styles.Red;
                     GUI.Label(new Rect(x, RowHeight * 2, widths[c], RowHeight), new GUIContent(header, (headerEdit != null ? $"Gốc: {headerEdit.Old}\n" : "") + (col == null ? "cột ghi chú, bỏ qua" : col.Valid ? col.Describe : col.Error)), col == null ? ui.CellDim : ui.CellBold);
@@ -609,6 +619,7 @@ namespace Vtcong.SheetImporter.Editor
                         var cell = new Rect(cx, y, widths[c] - 1, RowHeight);
                         var edit = s.Edits.Count > 0 ? s.FindEdit(tab, r + 2, c) : null;
                         if (edit != null) EditorGUI.DrawRect(cell, new Color(Styles.Yellow.r, Styles.Yellow.g, Styles.Yellow.b, 0.22f));
+                        DrawFindHit(tab, cell, r + 2, c);
                         (string Old, string New) change = default;
                         var changed = info.Diff != null && info.Diff.Cells.TryGetValue((r + 2, c), out change);
                         var label = edit != null ? new GUIContent(text, $"Gốc: {edit.Old}") : text.Length > 30 ? new GUIContent(text, text) : new GUIContent(text);

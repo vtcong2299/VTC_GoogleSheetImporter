@@ -39,6 +39,12 @@ Tab co cham vang **asset cu, can sinh lai** khi asset khong con khop du lieu tro
 hoac file asset bi sua ngoai tool); bam **Asset** de sinh lai.
 Trong tab **Du lieu**, o khac asset co vien vang va hien `gia tri trong asset → gia tri moi`, dong moi nen xanh.
 
+## Tim trong bang
+
+Tab **Du lieu**: bam **Ctrl+F** hoac nut **Tim**, go chu can tim. Moi o khop to xanh, bang tu cuon toi o khop dau tien tinh tu
+o dang chon. Enter / ▼ toi o sau, Shift+Enter / ▲ ve o truoc, het thi vong lai, Esc dong. Chi tim trong tab dang mo, ca dong
+ten class va header, khong phan biet hoa thuong.
+
 ## Sua o trong tool
 
 Tab **Du lieu**: bam dup (hoac chon o roi Enter/F2) de sua, Enter luu, Esc huy. O da sua to vang, re chuot thay gia tri
