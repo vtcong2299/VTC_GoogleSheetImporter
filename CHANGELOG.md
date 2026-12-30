@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.10.1] - 2026-12-30
+
+### Changed
+- Nut **Xoa tab tren Google** chuyen xuong goc duoi ben trai, xa cac nut Script / Asset / Tim de tranh bam nham.
+
 ## [1.10.0] - 2026-12-30
 
 ### Added

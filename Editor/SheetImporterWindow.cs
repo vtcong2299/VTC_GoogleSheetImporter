@@ -313,13 +313,16 @@ namespace Vtcong.SheetImporter.Editor
             EditorGUI.DrawRect(new Rect(bar.x, bar.yMax - 1, bar.width, 1), Styles.Line);
         }
 
-        // thanh nút chạy cho cả sheet, neo ở đáy để màn nhỏ vẫn thấy
-        void DrawSheetFoot(SheetSource s)
+        // thanh đáy: xoá tab đang chọn ở góc trái, nút chạy cho cả sheet ở bên phải
+        void DrawSheetFoot(SheetSource s, SheetTab tab)
         {
             using (new EditorGUILayout.HorizontalScope(ui.Foot))
             {
-                if (!Narrow) GUILayout.Label("Áp dụng cho mọi tab", ui.Hint, GUILayout.Height(26));
+                // để xa các nút hay bấm vì đây là lệnh xoá trên Google thật
+                if (tab != null && s.RemoteKnown && !s.IsLocalOnly(tab))
+                    if (Secondary(new GUIContent("Xoá tab trên Google", $"Xoá hẳn tab \"{tab.Name}\" trên Google Sheet thật, phải gõ lại tên tab để xác nhận"))) AskDeleteRemoteTab(s, tab);
                 GUILayout.FlexibleSpace();
+                if (!Narrow) GUILayout.Label("Áp dụng cho mọi tab", ui.Hint, GUILayout.Height(26));
                 using (new EditorGUI.DisabledScope(s.Tabs.Count == 0))
                 {
                     if (Secondary(new GUIContent("Generate All Script", "Sinh class cho mọi tab"))) Run(() => SheetGenerator.GenerateScripts(s, s.Tabs).Show("Generate All Script"));
@@ -476,7 +479,7 @@ namespace Vtcong.SheetImporter.Editor
                     EditorGUILayout.EndScrollView();
                 }
                 DrawEditBar(s);
-                DrawSheetFoot(s);
+                DrawSheetFoot(s, tab);
             }
         }
 
@@ -517,15 +520,7 @@ namespace Vtcong.SheetImporter.Editor
                 if (s.RemoteCheckedAt != null) line += $" (kiểm tra {s.RemoteCheckedAt})";
             }
             // MinWidth(0): chữ dài bị cắt bớt thay vì đẩy cột rộng ra ngoài cửa sổ và che các nút căn phải
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                GUILayout.Label(new GUIContent("    " + line, line), ui.Hint, GUILayout.MinWidth(0), GUILayout.ExpandWidth(true));
-                if (s.RemoteKnown && !s.IsLocalOnly(tab))
-                {
-                    if (Small(new GUIContent("Xoá tab trên Google", "Xoá hẳn tab này trên Google Sheet thật, phải gõ lại tên tab để xác nhận"), GUILayout.ExpandWidth(false))) AskDeleteRemoteTab(s, tab);
-                    GUILayout.Space(10);
-                }
-            }
+            GUILayout.Label(new GUIContent("    " + line, line), ui.Hint, GUILayout.MinWidth(0), GUILayout.ExpandWidth(true));
             GUILayout.Space(4);
             if (s.IsLocalOnly(tab)) DrawLocalTabBar(s, tab);
         }

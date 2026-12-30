@@ -68,7 +68,7 @@ gap tab khong co tren Google thi hoi giu lai hay bo khoi tool.
 
 ## Xoa tab tren Google
 
-Chon tab da co tren Google roi bam **Xoa tab tren Google** (can share quyen **Editor** cho service account). Go lai dung
+Chon tab da co tren Google roi bam **Xoa tab tren Google** o goc duoi ben trai (can share quyen **Editor** cho service account). Go lai dung
 ten tab thi nut xoa moi sang. Tool sao luu gia tri cac o thanh `.tsv` trong `Library/SheetBackup` (khong gom cong thuc va
 dinh dang) roi xoa. Ctrl+Z trong Unity khong lay lai duoc, muon khoi phuc nguyen ban thi dung lich su phien ban cua Google.
 Google khong cho xoa tab cuoi cung.
