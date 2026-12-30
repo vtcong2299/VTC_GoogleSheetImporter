@@ -26,6 +26,34 @@ namespace Vtcong.SheetImporter.Editor
             }, "Editor");
         }
 
+        // id của từng tab trên Google theo tên
+        public static Dictionary<string, int> TabIds(string spreadsheetId)
+        {
+            var meta = Get($"{Api}{spreadsheetId}?fields=sheets.properties(sheetId,title)", AccessToken());
+            var ids = new Dictionary<string, int>();
+            if (!Dict(meta).TryGetValue("sheets", out var sheets)) return ids;
+            foreach (var sheet in List(sheets))
+            {
+                var properties = Dict(Dict(sheet)["properties"]);
+                ids[(string)properties["title"]] = Convert.ToInt32(properties["sheetId"]);
+            }
+            return ids;
+        }
+
+        // xoá hẳn một tab khỏi spreadsheet theo id, không hoàn tác được từ tool
+        public static void DeleteTab(string spreadsheetId, int sheetId)
+        {
+            var delete = new Json { ["deleteSheet"] = new Json { ["sheetId"] = sheetId } };
+            var body = MiniJson.Write(new Json { ["requests"] = new List<object> { delete } });
+            var auth = AccessToken(WriteScope);
+            Send(() =>
+            {
+                var request = new HttpRequestMessage(HttpMethod.Post, $"{Api}{spreadsheetId}:batchUpdate") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", auth);
+                return Http.SendAsync(request);
+            }, "Editor");
+        }
+
         // ghi đè nội dung từng ô (dòng, cột tính từ 0) trong một lượt, giữ nguyên chữ không để Google đổi kiểu
         public static void WriteCells(string spreadsheetId, List<(string tab, int row, int column, string text)> cells)
         {

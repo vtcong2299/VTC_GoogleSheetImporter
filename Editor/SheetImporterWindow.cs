@@ -517,7 +517,15 @@ namespace Vtcong.SheetImporter.Editor
                 if (s.RemoteCheckedAt != null) line += $" (kiểm tra {s.RemoteCheckedAt})";
             }
             // MinWidth(0): chữ dài bị cắt bớt thay vì đẩy cột rộng ra ngoài cửa sổ và che các nút căn phải
-            GUILayout.Label(new GUIContent("    " + line, line), ui.Hint, GUILayout.MinWidth(0));
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Label(new GUIContent("    " + line, line), ui.Hint, GUILayout.MinWidth(0), GUILayout.ExpandWidth(true));
+                if (s.RemoteKnown && !s.IsLocalOnly(tab))
+                {
+                    if (Small(new GUIContent("Xoá tab trên Google", "Xoá hẳn tab này trên Google Sheet thật, phải gõ lại tên tab để xác nhận"), GUILayout.ExpandWidth(false))) AskDeleteRemoteTab(s, tab);
+                    GUILayout.Space(10);
+                }
+            }
             GUILayout.Space(4);
             if (s.IsLocalOnly(tab)) DrawLocalTabBar(s, tab);
         }

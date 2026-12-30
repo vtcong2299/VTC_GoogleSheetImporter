@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0] - 2026-12-30
+
+### Added
+- Nut **Xoa tab tren Google** o dau tab da co tren Google: go lai dung ten tab de xac nhan, tool sao luu gia tri cac o
+  thanh `.tsv` trong `Library/SheetBackup` roi xoa tab tren sheet that. Tab trong tool giu lai, chuyen thanh tab chua co
+  tren Google.
+
 ## [1.9.0] - 2026-12-28
 
 ### Added

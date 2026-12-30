@@ -66,6 +66,15 @@ Tab chi co trong tool hien mau cam kem dau `+`. Chon tab do roi bam **Tao tab na
 khi chon sheet; neu vua them, xoa hoac doi ten tab tren Google thi bam **Kiem tra Google** de cap nhat. **Tai sheet**
 gap tab khong co tren Google thi hoi giu lai hay bo khoi tool.
 
+## Xoa tab tren Google
+
+Chon tab da co tren Google roi bam **Xoa tab tren Google** (can share quyen **Editor** cho service account). Go lai dung
+ten tab thi nut xoa moi sang. Tool sao luu gia tri cac o thanh `.tsv` trong `Library/SheetBackup` (khong gom cong thuc va
+dinh dang) roi xoa. Ctrl+Z trong Unity khong lay lai duoc, muon khoi phuc nguyen ban thi dung lich su phien ban cua Google.
+Google khong cho xoa tab cuoi cung.
+
+Tab trong tool, script va asset da sinh van giu; bam tiep **Xoa tab** neu muon bo khoi tool.
+
 ## Sua header loi
 
 Tab **Cot** hien cot loi header mau do kem nut **Sua**. Bam de mo khung sua ngay duoi dong do:

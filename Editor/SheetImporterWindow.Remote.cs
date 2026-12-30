@@ -110,5 +110,124 @@ namespace Vtcong.SheetImporter.Editor
             infos.Remove(tab);
             Debug.Log($"[Sheet Importer] Đã tạo tab {tab.Name} trên {s.name}");
         }
+
+        // nút xoá tab trên Google: lưu ô đang sửa rồi mở hộp xác nhận sau khi vẽ xong khung hình
+        void AskDeleteRemoteTab(SheetSource s, SheetTab tab)
+        {
+            if (editing) CommitCell(s);
+            EditorApplication.delayCall += () => DeleteRemoteTab(s, tab);
+        }
+
+        // xác nhận bằng tên, sao lưu rồi xoá tab trên Google; tab trong tool giữ lại thành tab chưa có trên Google
+        void DeleteRemoteTab(SheetSource s, SheetTab tab)
+        {
+            if (!this || !s) return;
+            try
+            {
+                EditorUtility.DisplayProgressBar("Sheet Importer", "Đang đọc danh sách tab trên Google...", 0.3f);
+                var ids = GoogleSheetClient.TabIds(s.SpreadsheetId);
+                EditorUtility.ClearProgressBar();
+                if (!ids.TryGetValue(tab.Name, out var id))
+                {
+                    RefreshRemote(s);
+                    EditorUtility.DisplayDialog("Xoá tab trên Google", $"Tab \"{tab.Name}\" không còn trên Google.", "OK");
+                    return;
+                }
+                if (ids.Count == 1)
+                {
+                    EditorUtility.DisplayDialog("Xoá tab trên Google", $"\"{tab.Name}\" là tab duy nhất, Google không cho xoá tab cuối cùng.", "OK");
+                    return;
+                }
+                if (!DeleteTabDialog.Confirm(this, s.name, tab.Name)) return;
+
+                EditorUtility.DisplayProgressBar("Sheet Importer", $"Đang sao lưu và xoá tab {tab.Name} trên Google...", 0.7f);
+                var folder = Backup(s, GoogleSheetClient.LoadTabs(s.SpreadsheetId, new List<string> { tab.Name }));
+                GoogleSheetClient.DeleteTab(s.SpreadsheetId, id);
+
+                // không ghi Undo vì Ctrl+Z không lấy lại được tab trên Google
+                s.Edits.RemoveAll(e => e.Tab == tab.Name);
+                ids.Remove(tab.Name);
+                s.SetRemoteTabs(new List<string>(ids.Keys));
+                SaveTabs(s);
+                ShowNotification(new GUIContent($"Đã xoá tab {tab.Name} trên Google"));
+                Debug.Log($"[Sheet Importer] Đã xoá tab {tab.Name} trên {s.name}, bản sao trước khi xoá: {folder}");
+            }
+            catch (Exception e)
+            {
+                EditorUtility.ClearProgressBar();
+                Debug.LogException(e);
+                RefreshRemote(s);
+                infos.Clear();
+                EditorUtility.DisplayDialog("Xoá tab lỗi", e.Message + "\n\nTab trong tool giữ nguyên.", "OK");
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+            }
+        }
+
+        // hộp xác nhận xoá, nút xoá chỉ sáng khi gõ đúng tên tab
+        sealed class DeleteTabDialog : EditorWindow
+        {
+            string sheetName;
+            string tabName;
+            string typed = string.Empty;
+            bool confirmed;
+
+            // mở hộp giữa cửa sổ cha và chờ, trả true khi đã xác nhận
+            public static bool Confirm(EditorWindow owner, string sheetName, string tabName)
+            {
+                var dialog = CreateInstance<DeleteTabDialog>();
+                dialog.titleContent = new GUIContent("Xoá tab trên Google");
+                dialog.sheetName = sheetName;
+                dialog.tabName = tabName;
+                var size = new Vector2(460, 240);
+                dialog.minSize = size;
+                dialog.maxSize = size;
+                dialog.position = new Rect(owner.position.center - size / 2, size);
+                dialog.ShowModalUtility();
+                return dialog.confirmed;
+            }
+
+            // vẽ cảnh báo, ô gõ tên và hai nút
+            void OnGUI()
+            {
+                var e = Event.current;
+                if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape)
+                {
+                    Close();
+                    GUIUtility.ExitGUI();
+                }
+                GUILayout.Space(8);
+                EditorGUILayout.HelpBox($"Xoá hẳn tab \"{tabName}\" khỏi Google Sheet \"{sheetName}\"?\n\n" +
+                                        "• Mọi người dùng chung sheet đều mất tab này, công thức ở tab khác trỏ tới nó sẽ lỗi.\n" +
+                                        "• Ctrl+Z trong Unity không lấy lại được, chỉ khôi phục bằng lịch sử phiên bản của Google.\n" +
+                                        $"• Giá trị các ô được sao lưu ở {BackupFolder}, không gồm công thức và định dạng.\n" +
+                                        "• Tab trong tool, script và asset đã sinh vẫn giữ nguyên.", MessageType.Warning);
+                GUILayout.Space(4);
+                GUILayout.Label("Gõ lại đúng tên tab để xác nhận:");
+                typed = EditorGUILayout.TextField(typed);
+                GUILayout.FlexibleSpace();
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.FlexibleSpace();
+                    if (GUILayout.Button("Huỷ", GUILayout.Width(90)))
+                    {
+                        Close();
+                        GUIUtility.ExitGUI();
+                    }
+                    using (new EditorGUI.DisabledScope(typed != tabName))
+                    {
+                        if (GUILayout.Button("Xoá trên Google", GUILayout.Width(130)))
+                        {
+                            confirmed = true;
+                            Close();
+                            GUIUtility.ExitGUI();
+                        }
+                    }
+                }
+                GUILayout.Space(8);
+            }
+        }
     }
 }
