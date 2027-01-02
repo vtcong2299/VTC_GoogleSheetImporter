@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.11.0] - 2027-01-02
+
+### Added
+- Tai sheet **khong can key**: sheet de **Anyone with the link: Viewer** duoc tai bang file `.xlsx` Google xuat ra, du tab, dung
+  ten va thu tu, ngay gio giu dang chu. Chua co key thi hien **Che do chi doc, khong can key** thay cho canh bao.
+- Co key nhung Google tra loi 403/404 thi tool tu thu cach khong can key truoc khi bao loi.
+- Canh bao trong Console cac o so co the bi Google lam tron con 6 chu so (tu 10^15 tro len) khi tai khong dung key.
+- Key dung chung cho moi project tren may: `%APPDATA%/VTCSheetImporter/credential.json`, nut **Chep key vao may nay** trong tab
+  Cai dat. Thu tu tim: sau UserSettings cua project, truoc package Naba.
+
+### Changed
+- Sheet rieng tu, sai ID, mat mang: bao ro bang tieng Viet kem cach sua.
+- **Ghi de len Google**, **Tao tab**, **Xoa tab tren Google** van can key; khong co key thi bao ngay khi bam.
+- Khong co key thi khong tu hoi Google khi chon sheet (phai tai ca file), bam **Kiem tra Google** khi can.
+- Chep key vao noi da co key thi hoi truoc khi ghi de.
+
 ## [1.10.1] - 2026-12-30
 
 ### Changed

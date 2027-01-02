@@ -21,6 +21,9 @@ namespace Vtcong.SheetImporter.Editor
         public const string UserSettingsPath = "UserSettings/VTCSheetImporter/credential.json";
         const string NabaPath = "Packages/com.nabagame.googlesheet.importer/Editor/bb-googlesheet-data-collector.json";
 
+        // key dùng chung cho mọi project trên máy này, nằm ngoài mọi repo
+        public static readonly string SharedPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VTCSheetImporter", "credential.json");
+
         static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
         static readonly Dictionary<string, (string token, DateTime expire)> Tokens = new();
         static string email;
@@ -39,6 +42,7 @@ namespace Vtcong.SheetImporter.Editor
             {
                 if (File.Exists(CustomPath)) return CustomPath;
                 if (File.Exists(UserSettingsPath)) return Path.GetFullPath(UserSettingsPath);
+                if (File.Exists(SharedPath)) return SharedPath;
                 var naba = Path.GetFullPath(NabaPath);
                 return File.Exists(naba) ? naba : null;
             }
@@ -61,16 +65,22 @@ namespace Vtcong.SheetImporter.Editor
         }
 
         // tải toàn bộ tab của một spreadsheet
-        public static List<SheetTab> LoadAll(string spreadsheetId)
+        public static List<SheetTab> LoadAll(string spreadsheetId) => ApiOrPublic(() =>
         {
             var auth = AccessToken();
-            return LoadTabs(spreadsheetId, TabNames(spreadsheetId, auth), auth);
-        }
+            return ApiLoadTabs(spreadsheetId, ApiTabNames(spreadsheetId, auth), auth);
+        }, () => LoadPublic(spreadsheetId));
 
-        // tên các tab đang có trên Google, chỉ đọc metadata nên nhanh
-        public static List<string> TabNames(string spreadsheetId, string auth = null)
+        // tên các tab đang có trên Google, không có key thì phải tải cả file
+        public static List<string> TabNames(string spreadsheetId) => ApiOrPublic(() => ApiTabNames(spreadsheetId, AccessToken()), () => LoadPublic(spreadsheetId).ConvertAll(t => t.Name));
+
+        // tải nội dung các tab theo tên
+        public static List<SheetTab> LoadTabs(string spreadsheetId, List<string> names) => ApiOrPublic(() => ApiLoadTabs(spreadsheetId, names, AccessToken()), () => LoadPublic(spreadsheetId, names));
+
+        // đọc tên tab bằng API, chỉ đọc metadata nên nhanh
+        static List<string> ApiTabNames(string spreadsheetId, string auth)
         {
-            var meta = Get($"{Api}{spreadsheetId}?fields=sheets.properties.title", auth ?? AccessToken());
+            var meta = Get($"{Api}{spreadsheetId}?fields=sheets.properties.title", auth);
             var names = new List<string>();
             if (!Dict(meta).TryGetValue("sheets", out var sheets)) return names;
             foreach (var sheet in List(sheets))
@@ -78,10 +88,9 @@ namespace Vtcong.SheetImporter.Editor
             return names;
         }
 
-        // tải nội dung các tab theo tên
-        public static List<SheetTab> LoadTabs(string spreadsheetId, List<string> names, string auth = null)
+        // tải nội dung các tab theo tên bằng API
+        static List<SheetTab> ApiLoadTabs(string spreadsheetId, List<string> names, string auth)
         {
-            auth ??= AccessToken();
             var url = new StringBuilder($"{Api}{spreadsheetId}/values:batchGet?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING");
             foreach (var name in names) url.Append("&ranges=").Append(Uri.EscapeDataString($"'{name.Replace("'", "''")}'"));
             var ranges = List(Dict(Get(url.ToString(), auth))["valueRanges"]);
@@ -105,7 +114,7 @@ namespace Vtcong.SheetImporter.Editor
         }
 
         // đổi giá trị JSON của ô thành chuỗi theo chuẩn invariant
-        static string CellText(object cell) => cell switch
+        internal static string CellText(object cell) => cell switch
         {
             null => string.Empty,
             bool b => b ? "true" : "false",
@@ -117,7 +126,7 @@ namespace Vtcong.SheetImporter.Editor
         // lấy access token từ service account theo quyền cần dùng, cache 55 phút
         static string AccessToken(string scope = Scope)
         {
-            var path = CredentialPath ?? throw new Exception("Chưa có file credential service account. Vào tab Cài đặt để chọn file .json.");
+            var path = CredentialPath ?? throw new Exception(KeyRequired);
             var json = Dict(MiniJson.Parse(File.ReadAllText(path)));
             var email = (string)json["client_email"];
             var cacheKey = email + scope;
@@ -173,7 +182,7 @@ namespace Vtcong.SheetImporter.Editor
             }
             catch (Exception) { }
             if (code == 403 || code == 404) message += $"\n\nKiểm tra Spreadsheet ID và share quyền {role} cho: {ServiceEmail}";
-            throw new Exception($"Google trả lỗi {code}: {message}");
+            throw new GoogleApiException(code, $"Google trả lỗi {code}: {message}");
         }
 
         // đọc private key PKCS#8 dạng PEM thành tham số RSA

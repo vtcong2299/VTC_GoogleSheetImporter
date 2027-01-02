@@ -136,6 +136,7 @@ namespace Vtcong.SheetImporter.Editor
         void PushEdits(SheetSource s)
         {
             if (editing) CommitCell(s);
+            if (MissingKey("Ghi đè lên Google")) GUIUtility.ExitGUI();
             try
             {
                 EditorUtility.DisplayProgressBar("Sheet Importer", "Đang đọc sheet trên Google...", 0.3f);

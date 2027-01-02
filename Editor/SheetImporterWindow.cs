@@ -128,8 +128,11 @@ namespace Vtcong.SheetImporter.Editor
                 GUILayout.FlexibleSpace();
                 var email = GoogleSheetClient.ServiceEmail;
                 var old = GUI.contentColor;
-                GUI.contentColor = email != null ? Styles.Green : Styles.Orange;
-                var content = email != null ? new GUIContent(Narrow ? "● credential OK" : "● " + email, "Service account đang dùng: " + email) : new GUIContent("● Chưa có credential", "Bấm để chọn file .json");
+                var broken = email == null && GoogleSheetClient.HasKey;
+                GUI.contentColor = broken ? Styles.Orange : Styles.Green;
+                var content = email != null ? new GUIContent(Narrow ? "● credential OK" : "● " + email, "Service account đang dùng: " + email)
+                    : broken ? new GUIContent("● File key lỗi", "Không đọc được file key, bấm để chọn file khác")
+                    : new GUIContent(Narrow ? "● Chỉ đọc" : "● " + ReadOnlyMode, "Tải được sheet mở \"Anyone with the link: Viewer\". Bấm để chọn key nếu muốn ghi lên Google hoặc đọc sheet riêng tư");
                 if (Small(content)) page = Page.Settings;
                 GUI.contentColor = old;
                 if (Nav(page == Page.Guide, new GUIContent("Hướng dẫn"), GUILayout.Width(78))) page = Page.Guide;

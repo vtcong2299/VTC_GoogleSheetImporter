@@ -7,7 +7,16 @@ namespace Vtcong.SheetImporter.Editor
 {
     public partial class SheetImporterWindow
     {
+        const string ReadOnlyMode = "Chế độ chỉ đọc, không cần key";
         readonly HashSet<SheetSource> remoteChecked = new();
+
+        // chưa có key thì báo chức năng này cần key và trả true để dừng
+        static bool MissingKey(string title)
+        {
+            if (GoogleSheetClient.HasKey) return false;
+            EditorUtility.DisplayDialog(title, GoogleSheetClient.KeyRequired, "OK");
+            return true;
+        }
 
         // đọc lại tên các tab trên Google để biết tab nào chỉ có trong tool, trả lỗi hoặc null
         static string RefreshRemote(SheetSource s)
@@ -27,10 +36,10 @@ namespace Vtcong.SheetImporter.Editor
             }
         }
 
-        // tự kiểm tra một lần cho mỗi sheet từ lúc mở cửa sổ, để danh sách đã lưu không bị cũ
+        // tự kiểm tra một lần cho mỗi sheet từ lúc mở cửa sổ, để danh sách đã lưu không bị cũ; không có key thì bỏ qua vì phải tải cả file
         void AutoCheckRemote(SheetSource s)
         {
-            if (s.Tabs.Count > 0 && remoteChecked.Add(s)) RefreshRemote(s);
+            if (s.Tabs.Count > 0 && GoogleSheetClient.HasKey && remoteChecked.Add(s)) RefreshRemote(s);
         }
 
         // nút Kiểm tra Google: hỏi lại Google rồi báo tab nào chưa có ở bên nào
@@ -72,6 +81,7 @@ namespace Vtcong.SheetImporter.Editor
         void CreateRemoteTab(SheetSource s, SheetTab tab)
         {
             if (editing) CommitCell(s);
+            if (MissingKey("Tạo tab trên Google")) GUIUtility.ExitGUI();
             var draft = SheetDraft.FromTab(tab);
             var message = $"Tạo tab \"{tab.Name}\" trên Google Sheet \"{s.name}\"?\n\n{TabSize(tab, draft)} (cộng ô A1 và dòng header).\n" +
                           "Mọi ô ghi dạng chữ, giữ nguyên như trong tool. Google từ chối nếu đã có tab trùng tên nên tab cũ không bị ghi đè.";
@@ -121,7 +131,7 @@ namespace Vtcong.SheetImporter.Editor
         // xác nhận bằng tên, sao lưu rồi xoá tab trên Google; tab trong tool giữ lại thành tab chưa có trên Google
         void DeleteRemoteTab(SheetSource s, SheetTab tab)
         {
-            if (!this || !s) return;
+            if (!this || !s || MissingKey("Xoá tab trên Google")) return;
             try
             {
                 EditorUtility.DisplayProgressBar("Sheet Importer", "Đang đọc danh sách tab trên Google...", 0.3f);

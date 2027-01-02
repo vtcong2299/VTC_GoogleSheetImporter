@@ -15,16 +15,28 @@ co Odin thi danh sach sinh ra co `[TableList]`, co Spine thi dung duoc kieu `ske
 
 Package Manager > Add package from disk / git URL. Mo `VTC > Sheet Importer`.
 
-### Credential
+### Doc sheet khong can key
 
-Tool doc sheet bang service account. File `.json` chua private key nen KHONG dat trong package hay
-commit len git. Tool tim file theo thu tu:
+Google Sheet > Share > General access > **Anyone with the link**, quyen **Viewer**. Dan link vao tool roi bam **Tai sheet**, khong can
+cai dat gi them. Ai co link deu xem duoc sheet, du lieu can giu kin thi dung key.
+
+- Tool tai file `.xlsx` Google xuat ra. Ngay gio lay dung dinh dang cua o; dinh dang ngay mac dinh va ten thang / thu theo kieu My,
+  muon chac chan thi dat dinh dang ngay cu the cho cot.
+- Google chi ghi toi da 15 chu so co nghia; so tu 10^15 tro len (16 chu so) con bi lam tron con 6 chu so trong file
+  `.xlsx`; tool canh bao cac o co the bi trong Console. Can du chu so thi dung key hoac dat o dang van ban.
+- Ghi de, tao tab, xoa tab tren Google va doc sheet rieng tu van can key.
+
+### Key service account (khong bat buoc)
+
+Co key thi tool doc bang Google Sheets API; API tra loi 403/404 thi tu thu cach khong can key. File `.json` chua private key nen
+KHONG dat trong package hay commit len git. Tool tim file theo thu tu:
 
 1. Duong dan rieng cua may (tab Cai dat > Chon file .json), luu trong EditorPrefs.
 2. `UserSettings/VTCSheetImporter/credential.json` cua project (thu muc UserSettings khong len git).
-3. File trong package Naba neu project con cai package do.
+3. `%APPDATA%/VTCSheetImporter/credential.json`, dung chung cho moi project tren may (tab Cai dat > **Chep key vao may nay**).
+4. File trong package Naba neu project con cai package do.
 
-Share sheet cho email service account (hien trong tab Cai dat) voi quyen Viewer.
+Share sheet cho email service account (hien trong tab Cai dat) voi quyen Viewer, muon ghi len Google thi quyen Editor.
 
 ## Quy trinh
 
