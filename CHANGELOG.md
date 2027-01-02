@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.12.0] - 2027-01-02
+
+### Added
+- Tab Cai dat co o **Repo key** va nut **Lay key tu dong**: lay `credential.json` tu repo git private ve
+  `%APPDATA%/VTCSheetImporter/` bang dang nhap git co san cua may, khong luu mat khau. Link repo chi luu trong EditorPrefs.
+- Da co key thi nut doi thanh **Cap nhat key** de lay lai khi doi key.
+- **Tai sheet** khi chua co key ma da co link repo thi tu lay key mot lan; loi thi tai kieu khong can key.
+
 ## [1.11.0] - 2027-01-02
 
 ### Added

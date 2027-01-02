@@ -36,6 +36,15 @@ KHONG dat trong package hay commit len git. Tool tim file theo thu tu:
 3. `%APPDATA%/VTCSheetImporter/credential.json`, dung chung cho moi project tren may (tab Cai dat > **Chep key vao may nay**).
 4. File trong package Naba neu project con cai package do.
 
+#### Lay key tu repo git
+
+Repo git **private** co file `credential.json` o thu muc goc. Tab Cai dat: dan link vao o **Repo key**, bam **Lay key tu dong**. Tool clone
+vao thu muc tam, kiem tra file, chep vao `%APPDATA%/VTCSheetImporter/` roi xoa thu muc tam.
+
+- May can cai git va da dang nhap tai khoan co quyen vao repo. Tool khong hoi va khong luu mat khau; link co kem token bi tu choi.
+- Chua co key ma da co link repo thi **Tai sheet** tu lay key mot lan moi lan mo Unity; loi thi tai kieu khong can key.
+- Da co key thi tool khong tu ghi de, doi key thi bam **Cap nhat key**.
+
 Share sheet cho email service account (hien trong tab Cai dat) voi quyen Viewer, muon ghi len Google thi quyen Editor.
 
 ## Quy trinh

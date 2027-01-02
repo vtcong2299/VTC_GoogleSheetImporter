@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
 using UnityEditor;
 using UnityEngine;
 
@@ -9,6 +10,8 @@ namespace Vtcong.SheetImporter.Editor
     public partial class SheetImporterWindow
     {
         #region Settings page
+
+        [NonSerialized] bool keyBusy;
 
         // trang chế độ đọc và key service account
         void DrawSettings()
@@ -50,10 +53,12 @@ namespace Vtcong.SheetImporter.Editor
                 }
             });
 
+            Card(DrawKeyRepo);
+
             Card(() =>
             {
                 GUILayout.Label("Thứ tự tìm credential", ui.Section);
-                GUILayout.Label("1. File chọn cho máy này (lưu trong EditorPrefs, dùng cho mọi project).\n2. <b>UserSettings/VTCSheetImporter/credential.json</b> của project (UserSettings không lên git).\n3. <b>%APPDATA%/VTCSheetImporter/credential.json</b>, dùng chung cho mọi project trên máy (nút <b>Chép key vào máy này</b>).\n4. File trong package Naba, nếu project còn cài package đó.\nKhông thấy file nào: chế độ chỉ đọc, không cần key.", ui.Body);
+                GUILayout.Label("1. File chọn cho máy này (lưu trong EditorPrefs, dùng cho mọi project).\n2. <b>UserSettings/VTCSheetImporter/credential.json</b> của project (UserSettings không lên git).\n3. <b>%APPDATA%/VTCSheetImporter/credential.json</b>, dùng chung cho mọi project trên máy (nút <b>Chép key vào máy này</b> hoặc <b>Lấy key tự động</b>).\n4. File trong package Naba, nếu project còn cài package đó.\nKhông thấy file nào: chế độ chỉ đọc, không cần key.", ui.Body);
             });
 
             Card(() =>
@@ -61,6 +66,71 @@ namespace Vtcong.SheetImporter.Editor
                 GUILayout.Label("Share sheet", ui.Section);
                 GUILayout.Label("• <b>Không có key</b>: mở Google Sheet → <b>Share</b> → General access → <b>Anyone with the link</b>, quyền <b>Viewer</b>. Ai có link đều xem được sheet.\n• <b>Có key</b>: Share → thêm email ở trên với quyền <b>Viewer</b> (muốn <b>ghi đè</b>, <b>tạo tab</b> hoặc <b>xoá tab</b> trên Google thì quyền <b>Editor</b>).", ui.Body);
             });
+        }
+
+        // khung repo key: ô link và nút lấy hoặc cập nhật key
+        void DrawKeyRepo()
+        {
+            GUILayout.Label("Lấy key từ repo git", ui.Section);
+            GUILayout.Label("Dán link repo git <b>private</b> có file <b>credential.json</b> ở thư mục gốc. Tool dùng đăng nhập git có sẵn của máy, không lưu mật khẩu. Link chỉ lưu trên máy này. Khi chưa có key, bấm <b>Tải sheet</b> sẽ tự lấy một lần.", ui.Body);
+            GUILayout.Space(6);
+            using (new EditorGUI.DisabledScope(keyBusy))
+            {
+                var repo = EditorGUILayout.DelayedTextField("Repo key", GoogleSheetClient.KeyRepo, ui.Field).Trim();
+                if (repo != GoogleSheetClient.KeyRepo)
+                {
+                    var problem = repo.Length > 0 ? GoogleSheetClient.KeyRepoProblem(repo) : null;
+                    if (problem == null) GoogleSheetClient.KeyRepo = repo;
+                    else EditorUtility.DisplayDialog("Repo key", problem, "OK");
+                }
+                GUILayout.Space(6);
+                var update = File.Exists(GoogleSheetClient.SharedPath);
+                var label = keyBusy ? "Đang lấy key..." : update ? "Cập nhật key" : "Lấy key tự động";
+                using (new EditorGUILayout.HorizontalScope())
+                using (new EditorGUI.DisabledScope(GoogleSheetClient.KeyRepo.Length == 0))
+                {
+                    if (Secondary(new GUIContent(label, (update ? "Lấy lại key từ repo, thay file " : "Chép key từ repo vào ") + GoogleSheetClient.SharedPath))) ClickFetchKey();
+                    GUILayout.FlexibleSpace();
+                }
+            }
+        }
+
+        // nút lấy key: báo kết quả bằng hộp thoại khi lỗi
+        async void ClickFetchKey()
+        {
+            var error = await FetchKey();
+            if (!this) return;
+            if (error != null) EditorUtility.DisplayDialog("Lấy key lỗi", error, "OK");
+            else if (GoogleSheetClient.CredentialPath != GoogleSheetClient.SharedPath) EditorUtility.DisplayDialog("Lấy key", $"Đã lưu key vào {GoogleSheetClient.SharedPath}, nhưng tool đang dùng key được ưu tiên hơn:\n{GoogleSheetClient.CredentialPath}", "OK");
+            else ShowNotification(new GUIContent("Đã lấy key từ repo"));
+        }
+
+        // tự lấy key rồi tải sheet, không lấy được thì tải kiểu không key
+        async void LoadWithKey(SheetSource s)
+        {
+            ShowNotification(new GUIContent("Đang lấy key từ repo..."));
+            var error = await FetchKey();
+            if (error != null) Debug.LogWarning($"[Sheet Importer] Không tự lấy được key, chuyển sang chế độ không key: {error}");
+            if (this && s) LoadNow(s);
+        }
+
+        // chạy lấy key ở nền, trả lỗi hoặc null; giữ Unity không nạp lại code giữa chừng để kịp xoá thư mục tạm
+        async Task<string> FetchKey()
+        {
+            keyBusy = true;
+            EditorApplication.LockReloadAssemblies();
+            try
+            {
+                await GoogleSheetClient.FetchKey();
+                return null;
+            }
+            catch (Exception e) { return e.Message; }
+            finally
+            {
+                EditorApplication.UnlockReloadAssemblies();
+                keyBusy = false;
+                if (this) Repaint();
+            }
         }
 
         // chọn file key, lưu đường dẫn khi target null, không thì chép vào target và hỏi trước khi ghi đè

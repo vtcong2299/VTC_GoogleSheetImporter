@@ -13,7 +13,7 @@ namespace Vtcong.SheetImporter.Editor
     {
         const string Docs = "https://docs.google.com/spreadsheets/d/";
         const int ExcelNameLimit = 31;
-        public const string KeyRequired = "Ghi đè, tạo tab và xoá tab trên Google cần key service account. Chưa có key thì tool chỉ đọc được sheet.\n\nVào tab Cài đặt để chọn file key .json, rồi share sheet quyền Editor cho email của key.";
+        public const string KeyRequired = "Ghi đè, tạo tab và xoá tab trên Google cần key service account. Chưa có key thì tool chỉ đọc được sheet.\n\nVào tab Cài đặt để chọn file key .json hoặc lấy key từ repo, rồi share sheet quyền Editor cho email của key.";
         static readonly Regex ViewName = new("items\\.push\\(\\{name: \"((?:[^\"\\\\]|\\\\.)*)\"");
         static readonly Regex JsEscape = new(@"\\(?:x([0-9A-Fa-f]{2})|u([0-9A-Fa-f]{4})|(.))");
 

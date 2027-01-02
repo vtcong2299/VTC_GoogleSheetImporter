@@ -1113,10 +1113,19 @@ namespace Vtcong.SheetImporter.Editor
             return folder;
         }
 
-        // tải mọi tab của sheet về và lưu vào asset
+        // nút Tải sheet: chưa có key mà có repo key thì lấy key trước rồi mới tải
         void Load(SheetSource s)
         {
-            if (s.Edits.Count > 0 && !EditorUtility.DisplayDialog("Tải sheet", $"Có {s.Edits.Count} ô đã sửa trong tool chưa ghi lên Google. Tải lại sẽ bỏ các ô này.", "Tải và bỏ sửa", "Huỷ")) GUIUtility.ExitGUI();
+            if (keyBusy) ShowNotification(new GUIContent("Đang lấy key, đợi một chút"));
+            else if (GoogleSheetClient.ShouldFetchKey) LoadWithKey(s);
+            else LoadNow(s);
+            GUIUtility.ExitGUI();
+        }
+
+        // tải mọi tab của sheet về và lưu vào asset
+        void LoadNow(SheetSource s)
+        {
+            if (s.Edits.Count > 0 && !EditorUtility.DisplayDialog("Tải sheet", $"Có {s.Edits.Count} ô đã sửa trong tool chưa ghi lên Google. Tải lại sẽ bỏ các ô này.", "Tải và bỏ sửa", "Huỷ")) return;
             editing = false;
             try
             {
@@ -1148,7 +1157,6 @@ namespace Vtcong.SheetImporter.Editor
             {
                 EditorUtility.ClearProgressBar();
             }
-            GUIUtility.ExitGUI();
         }
 
         #endregion
